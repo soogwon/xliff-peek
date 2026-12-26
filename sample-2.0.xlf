@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:2.0" version="2.0" srcLang="en" trgLang="ko">
+  <file id="sample">
+    <unit id="settings">
+      <segment id="open">
+        <source>Open <pc id="1" type="fmt">settings</pc>.</source>
+        <target><pc id="1" type="fmt">설정</pc>을 여세요.</target>
+      </segment>
+      <segment id="apply" state="initial">
+        <source>Apply changes.</source>
+        <target/>
+      </segment>
+    </unit>
+  </file>
+</xliff>

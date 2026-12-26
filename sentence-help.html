@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>문장별로 표시 도움말 · XLIFF Viewer</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="./index.html">XLIFF Viewer</a>
+    </header>
+    <main class="help-content">
+      <h1>문장별로 표시</h1>
+      <p>XLIFF 1.2 파일의 기존 세그먼트 경계를 표에서 어떻게 보여줄지 정하는 옵션입니다.</p>
+      <h2>XLIFF 1.2</h2>
+      <ul>
+        <li><strong>켜짐 (기본값)</strong> · <code>&lt;seg-source&gt;</code>에 기록된 경계별로 행을 표시하고, 같은 <code>mid</code> 값을 가진 Source와 Target을 연결합니다.</li>
+        <li><strong>꺼짐</strong> · <code>&lt;trans-unit&gt;</code> 하나를 한 행으로 표시합니다.</li>
+      </ul>
+      <p>예를 들어 번역 단위 하나에 세그먼트 경계가 세 개 지정돼 있으면 켰을 때는 3행, 껐을 때는 1행으로 보입니다. 파일에 경계가 지정돼 있지 않으면 문장부호를 기준으로 자동 분리하지 않습니다.</p>
+      <h2>XLIFF 2.0</h2>
+      <p>체크박스가 비활성화되고, 파일에 지정된 <code>&lt;segment&gt;</code>와 <code>&lt;ignorable&gt;</code>을 행으로 표시합니다.</p>
+      <h2>편집 및 저장</h2>
+      <p>보기 전환은 파일의 세그먼트 경계를 바꾸지 않습니다. 문장별 보기에서 수정한 번역은 해당 <code>mid</code>에 반영되며, 인라인 태그와 함께 XLIFF 사본으로 다운로드할 수 있습니다.</p>
+    </main>
+  </body>
+</html>

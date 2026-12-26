@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
+  <file original="qa.txt" source-language="en" target-language="ko" datatype="plaintext">
+    <body>
+      <trans-unit id="ok"><source>Welcome.</source><target>환영합니다.</target></trans-unit>
+      <trans-unit id="blank"><source>Continue.</source><target/></trans-unit>
+      <trans-unit id="missing"><source><g id="1">New</g> messages: {count}</source><target>새 메시지</target></trans-unit>
+      <trans-unit id="duplicate"><source>Open <ph id="1">[shortcut]</ph> {name}.</source><target><ph id="1">[shortcut]</ph><ph id="1">[shortcut]</ph> {name} {name} 열기</target></trans-unit>
+    </body>
+  </file>
+</xliff>

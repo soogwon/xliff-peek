@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
+  <file original="instructions.txt" source-language="en" target-language="ko" datatype="plaintext">
+    <body>
+      <trans-unit id="instructions">
+        <source>Open the file. Review the <g id="1" ctype="bold">settings</g><ph id="2">[shortcut]</ph>. Save the changes.</source>
+        <seg-source><mrk mtype="seg" mid="1">Open the file.</mrk> <mrk mtype="seg" mid="2">Review the <g id="1" ctype="bold">settings</g><ph id="2">[shortcut]</ph>.</mrk> <mrk mtype="seg" mid="3">Save the changes.</mrk></seg-source>
+        <target><mrk mtype="seg" mid="1">파일을 여세요.</mrk> <mrk mtype="seg" mid="2"><g id="1" ctype="bold">설정</g><ph id="2">[shortcut]</ph>을 검토하세요.</mrk> <mrk mtype="seg" mid="3">변경 사항을 저장하세요.</mrk></target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>
