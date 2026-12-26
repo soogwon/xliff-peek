@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>번역 상태 도움말 · XLIFF Viewer</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="./index.html">XLIFF Viewer</a>
+    </header>
+    <main class="help-content">
+      <h1>번역 상태</h1>
+      <p>드롭다운에서 선택한 상태는 <strong>저장 및 다운로드</strong>로 받는 XLIFF 사본에 기록됩니다. 화면에는 한국어 이름을 표시하고 파일에는 OASIS 명세의 영문 코드를 저장합니다.</p>
+
+      <h2>XLIFF 1.2</h2>
+      <p><code>&lt;target state="translated"&gt;</code>처럼 Target에 저장됩니다. 문장별 보기에서는 같은 <code>&lt;trans-unit&gt;</code>에 속한 행이 상태를 공유합니다. <strong>미지정</strong>을 선택하면 상태 속성을 제거합니다. 파일에 기존 사용자 정의 상태가 있으면 현재 값으로 표시합니다.</p>
+      <table class="help-status-table" aria-label="XLIFF 1.2 번역 상태">
+        <thead><tr><th scope="col">표시 이름</th><th scope="col">XLIFF 코드</th></tr></thead>
+        <tbody>
+          <tr><td>신규</td><td><code>new</code></td></tr>
+          <tr><td>번역 필요</td><td><code>needs-translation</code></td></tr>
+          <tr><td>번역 완료</td><td><code>translated</code></td></tr>
+          <tr><td>번역 검토 필요</td><td><code>needs-review-translation</code></td></tr>
+          <tr><td>승인 완료</td><td><code>signed-off</code></td></tr>
+          <tr><td>최종</td><td><code>final</code></td></tr>
+          <tr><td>비텍스트 조정 필요</td><td><code>needs-adaptation</code></td></tr>
+          <tr><td>비텍스트 검토 필요</td><td><code>needs-review-adaptation</code></td></tr>
+          <tr><td>현지화 필요</td><td><code>needs-l10n</code></td></tr>
+          <tr><td>현지화 검토 필요</td><td><code>needs-review-l10n</code></td></tr>
+        </tbody>
+      </table>
+      <p><a href="https://docs.oasis-open.org/xliff/v1.2/os/xliff-core.html">OASIS XLIFF 1.2 명세</a></p>
+
+      <h2>XLIFF 2.0</h2>
+      <p><code>&lt;segment state="reviewed"&gt;</code>처럼 각 세그먼트에 저장됩니다. 파일에서 상태가 생략되어 있으면 기본값인 <strong>초기</strong>로 표시됩니다.</p>
+      <table class="help-status-table" aria-label="XLIFF 2.0 번역 상태">
+        <thead><tr><th scope="col">표시 이름</th><th scope="col">XLIFF 코드</th></tr></thead>
+        <tbody>
+          <tr><td>초기</td><td><code>initial</code></td></tr>
+          <tr><td>번역 완료</td><td><code>translated</code></td></tr>
+          <tr><td>검토 완료</td><td><code>reviewed</code></td></tr>
+          <tr><td>최종</td><td><code>final</code></td></tr>
+        </tbody>
+      </table>
+      <p><a href="https://docs.oasis-open.org/xliff/xliff-core/v2.0/os/xliff-core-v2.0-os.html">OASIS XLIFF 2.0 명세</a></p>
+
+      <h2>상태 드롭다운과 행 필터</h2>
+      <p><strong>수정됨</strong>은 현재 탭에서 Target 내용이 달라진 행을 보여줍니다. <strong>검토 필요</strong>는 태그나 플레이스홀더 검사에서 경고가 나온 행을 보여줍니다. 번역문을 편집해도 드롭다운의 번역 상태는 자동으로 바뀌지 않습니다.</p>
+    </main>
+  </body>
+</html>

@@ -82,17 +82,16 @@
         <div class="save-bar">
           <p id="saveNote">변경 내용은 이 브라우저 탭에 임시로 저장됩니다. 페이지를 닫거나 새로고침하기 전에 꼭 다운로드하세요.</p>
           <div class="save-actions">
-            <button class="outline-button save-button" id="copyAllButton" type="button">전체 소스 복사하기</button>
             <button class="outline-button save-button" id="saveButton" type="button" aria-describedby="saveNote">저장 및 다운로드</button>
           </div>
         </div>
 
         <div class="toolbar">
           <div class="status-filters" role="group" aria-label="번역 상태 필터">
-            <button type="button" data-status="all" aria-pressed="true">전체 <span></span></button>
-            <button type="button" data-status="missing" aria-pressed="false">미번역 <span></span></button>
-            <button type="button" data-status="review" aria-pressed="false">검토 필요 <span></span></button>
-            <button type="button" data-status="modified" aria-pressed="false">수정됨 <span></span></button>
+            <button type="button" data-status="all" aria-pressed="true" title="현재 보기 방식으로 나뉜 모든 세그먼트입니다. 문장별 보기 설정에 따라 전체 건수가 달라질 수 있습니다.">전체 <span></span></button>
+            <button type="button" data-status="missing" aria-pressed="false" title="Target이 없거나, 공백 외에 텍스트와 인라인 태그가 없는 세그먼트입니다.">미번역 <span></span></button>
+            <button type="button" data-status="review" aria-pressed="false" title="Target이 있는 행 중 Source와 비교해 태그 또는 플레이스홀더가 누락되거나 추가·중복된 세그먼트입니다.">검토 필요 <span></span></button>
+            <button type="button" data-status="modified" aria-pressed="false" title="파일을 처음 열었을 때보다 Target 내용이 바뀐 세그먼트입니다. 원래대로 되돌리면 건수에서 빠집니다.">수정됨 <span></span></button>
           </div>
           <label class="tag-view">태그 보기
             <select id="tagView">
@@ -109,15 +108,31 @@
             <div class="id-column">ID</div>
             <div class="search-column">SOURCE <button class="column-search" type="button" data-column="source" aria-label="Source 검색" aria-controls="columnFilter" aria-expanded="false"></button></div>
             <div class="search-column">TARGET <button class="column-search" type="button" data-column="target" aria-label="Target 검색" aria-controls="columnFilter" aria-expanded="false"></button></div>
+            <div class="translation-state-heading">
+              <span>번역 상태</span>
+              <a class="sentence-help-link" href="./translation-state-help.html" target="_blank" rel="noopener" aria-label="번역 상태 도움말 (새 탭)" title="번역 상태 도움말 (새 탭)">i</a>
+            </div>
             <div class="actions-heading">작업</div>
           </div>
-          <p class="segment-edit-hint">번역을 수정하려면 <strong>Target 셀</strong>을 클릭하세요. 번호 태그는 그대로 두고 텍스트를 수정한 뒤 <strong>적용</strong>을 누르세요. 파일로 저장하려면 상단의 <strong>저장 및 다운로드</strong>를 누르세요.</p>
+          <div class="segment-edit-hint">
+            <p>번역을 수정하려면 <strong>Target 셀</strong>을 클릭하세요. 번호 태그를 유지하며 텍스트를 수정한 뒤 <strong>적용</strong>을 누르세요. 파일로 저장하려면 상단의 <strong>저장 및 다운로드</strong>를 누르세요.</p>
+            <div class="segment-copy-hint">
+              <p>일단 모든 세그먼트에 원문을 복사하려면 <strong>전체 소스 복사하기</strong>를 누르세요.</p>
+              <button class="outline-button save-button" id="hintCopyAllButton" type="button">전체 소스 복사하기</button>
+            </div>
+          </div>
           <div class="column-filter hidden" id="columnFilter">
             <label class="search-box"><input id="searchInput" type="search" aria-label="세그먼트 검색" /></label>
             <button class="outline-button save-button" id="cancelSearch" type="button">검색 취소</button>
           </div>
           <div id="segmentList"></div>
           <div class="empty-state hidden" id="emptyState">검색 결과가 없습니다.</div>
+        </div>
+        <div class="viewer-bottom-actions" role="group" aria-label="파일 일괄 작업">
+          <button class="outline-button save-button" id="bottomCopyAllButton" type="button">전체 소스 복사하기</button>
+          <button class="outline-button save-button" id="markAllTranslatedButton" type="button">모두 번역 완료로 바꾸기</button>
+          <button class="outline-button save-button" id="approveAllButton" type="button">모두 승인으로 바꾸기</button>
+          <button class="outline-button save-button" id="bottomSaveButton" type="button" aria-describedby="saveNote">저장 및 다운로드</button>
         </div>
       </section>
     </main>

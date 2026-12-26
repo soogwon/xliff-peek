@@ -17,6 +17,13 @@ const tagView = document.querySelector('#tagView');
 const targetLanguageInput = document.querySelector('#targetLanguage');
 const targetEdits = new Map();
 const atomicInlineTags = new Set(['bpt', 'ept', 'ph', 'it', 'x', 'bx', 'ex', 'sc', 'ec', 'sm', 'em']);
+const statesV12 = {
+  '': '미지정', new: '신규', 'needs-translation': '번역 필요', translated: '번역 완료',
+  'needs-review-translation': '번역 검토 필요', 'needs-adaptation': '비텍스트 조정 필요',
+  'needs-l10n': '현지화 필요', 'needs-review-adaptation': '비텍스트 검토 필요',
+  'needs-review-l10n': '현지화 검토 필요', 'signed-off': '승인 완료', final: '최종',
+};
+const statesV20 = { initial: '초기', translated: '번역 완료', reviewed: '검토 완료', final: '최종' };
 
 let segments = [];
 let currentFile;
@@ -39,16 +46,47 @@ viewerSentenceView.addEventListener('change', () => {
   renderSegments();
 });
 document.querySelector('#saveButton').addEventListener('click', downloadXliff);
+document.querySelector('#bottomSaveButton').addEventListener('click', downloadXliff);
+document.querySelector('#bottomCopyAllButton').addEventListener('click', copyAllSegments);
+document.querySelector('#hintCopyAllButton').addEventListener('click', copyAllSegments);
+document.querySelector('#markAllTranslatedButton').addEventListener('click', () => setAllTranslationStates(false));
+document.querySelector('#approveAllButton').addEventListener('click', () => setAllTranslationStates(true));
 document.querySelector('#targetLanguageForm').addEventListener('submit', (event) => {
   event.preventDefault();
   applyTargetLanguage();
 });
 targetLanguageInput.addEventListener('input', () => targetLanguageInput.setCustomValidity(''));
-document.querySelector('#copyAllButton').addEventListener('click', () => {
-  if (!window.confirm(`전체 ${segments.length}개 세그먼트의 Source를 Target에 복사할까요? 기존 번역을 덮어씁니다.`)) return;
-  segments.forEach(copySegment);
+function copyAllSegments() {
+  if (!currentFile) return;
+  const isV12 = currentFile.version.startsWith('1.');
+  const statusNotice = isV12 ? ' 내용이 바뀐 번역 단위는 번역 필요로 설정하고 기존 승인을 해제합니다.' : '';
+  if (!window.confirm(`전체 ${segments.length}개 세그먼트의 Source를 Target에 복사할까요? 기존 번역을 덮어씁니다.${statusNotice}`)) return;
+  for (const segment of segments) {
+    if (!copySegment(segment) || !isV12) continue;
+    const unit = segment.parent || segment.sourceElement.parentElement;
+    directChild(unit, 'target').setAttribute('state', 'needs-translation');
+    if (unit.getAttribute('approved') === 'yes') unit.setAttribute('approved', 'no');
+  }
   renderSegments();
-});
+}
+
+function setAllTranslationStates(approve) {
+  if (!currentFile) return;
+  const isV12 = currentFile.version.startsWith('1.');
+  const parents = new Set(segments.map((segment) => segment.parent || segment.sourceElement?.parentElement)
+    .filter((parent) => parent && (isV12 ? directChild(parent, 'source') : parent.localName === 'segment')));
+  if (!parents.size) return;
+  const scope = isV12 ? '번역 단위' : '세그먼트';
+  const state = approve ? (isV12 ? 'signed-off' : 'final') : 'translated';
+  const label = (isV12 ? statesV12 : statesV20)[state];
+  if (!window.confirm(`파일의 ${parents.size}개 ${scope} 상태를 모두 ${label}(으)로 바꿀까요? 빈 번역문도 상태 변경 대상입니다.`)) return;
+  for (const parent of parents) {
+    const stateElement = isV12 ? ensureTarget(parent) : parent;
+    stateElement.setAttribute('state', state);
+    if (approve && isV12) parent.setAttribute('approved', 'yes');
+  }
+  renderSegments();
+}
 searchInput.addEventListener('input', () => renderSegments());
 for (const button of statusButtons) {
   button.addEventListener('click', () => {
@@ -195,7 +233,7 @@ function parseV20(xml) {
 
     if (!uniqueParts.length) {
       const source = directChild(unit, 'source');
-      if (source) parsedSegments.push({ id: unitId, ...segmentContent(unit) });
+      if (source) parsedSegments.push({ id: unitId, parent: unit, unit, ...segmentContent(unit) });
       return;
     }
 
@@ -203,6 +241,8 @@ function parseV20(xml) {
       const partId = part.getAttribute('id');
       parsedSegments.push({
         id: partId ? `${unitId}.${partId}` : (uniqueParts.length > 1 ? `${unitId}.${partIndex + 1}` : unitId),
+        parent: part,
+        unit,
         ...segmentContent(part),
       });
     });
@@ -317,7 +357,7 @@ function translationStatus(segment) {
   return { status: warnings.length ? 'review' : 'translated', warnings };
 }
 
-function renderSegments(focusSegment, focusTarget = false) {
+function renderSegments(focusSegment, focusTarget = false, focusState = false) {
   const query = searchInput.value.trim().toLocaleLowerCase();
   const column = activeSearchButton?.dataset.column;
   const checked = segments.map((segment) => ({ segment, ...translationStatus(segment), modified: isModified(segment) }));
@@ -380,8 +420,19 @@ function renderSegments(focusSegment, focusTarget = false) {
       menu.open = false;
       trigger.focus();
     });
-    if (segment === focusSegment) focusButton = focusTarget ? target : trigger;
-    menu.append(trigger, copy);
+    const stateCell = createTranslationStateCell(segment);
+    if (segment === focusSegment) focusButton = focusState ? stateCell.querySelector('select') : focusTarget ? target : trigger;
+    const panel = document.createElement('div');
+    panel.className = 'segment-menu-panel';
+    const metadata = document.createElement('div');
+    const refreshMetadata = () => metadata.replaceChildren(segmentMetadataPanel(segment, refreshMetadata));
+    menu.addEventListener('toggle', () => {
+      if (menu.open) refreshMetadata();
+    });
+    panel.append(copy, metadata);
+    const noteForm = createNoteForm(segment, refreshMetadata);
+    if (noteForm) panel.append(noteForm);
+    menu.append(trigger, panel);
     actions.append(menu);
     if (modified) {
       const badge = document.createElement('span');
@@ -396,7 +447,7 @@ function renderSegments(focusSegment, focusTarget = false) {
       warning.title = warning.textContent;
       actions.append(warning);
     }
-    row.append(id, source, target, actions);
+    row.append(id, source, target, stateCell, actions);
     return row;
   }));
 
@@ -405,6 +456,178 @@ function renderSegments(focusSegment, focusTarget = false) {
     : `${segments.length} segments`;
   emptyState.classList.toggle('hidden', filtered.length !== 0);
   if (focusSegment) (focusButton || searchInput).focus();
+}
+
+function createTranslationStateCell(segment) {
+  const cell = document.createElement('div');
+  cell.className = 'translation-state';
+  const isV12 = currentFile.version.startsWith('1.');
+  const parent = segment.parent || segment.sourceElement?.parentElement;
+  if (!parent || (isV12 ? !directChild(parent, 'source') : parent.localName !== 'segment')) {
+    cell.textContent = '—';
+    return cell;
+  }
+
+  const select = document.createElement('select');
+  select.setAttribute('aria-label', `${segment.id} 번역 상태`);
+  if (isV12 && segment.sourceElement?.localName === 'mrk') {
+    select.title = '같은 번역 단위의 모든 문장에 적용됩니다.';
+  }
+  const stateElement = isV12 ? directChild(parent, 'target') : parent;
+  const value = stateElement?.getAttribute('state') || (isV12 ? '' : 'initial');
+  const choices = new Map(Object.entries(isV12 ? statesV12 : statesV20));
+  if (!choices.has(value)) choices.set(value, value);
+  for (const [state, label] of choices) {
+    const option = document.createElement('option');
+    option.value = state;
+    option.textContent = label;
+    select.append(option);
+  }
+  select.value = value;
+  select.addEventListener('change', () => {
+    const element = isV12 ? (select.value ? ensureTarget(parent) : directChild(parent, 'target')) : parent;
+    if (!element) return;
+    if (select.value) element.setAttribute('state', select.value);
+    else element.removeAttribute('state');
+    renderSegments(segment, false, true);
+  });
+  cell.append(select);
+  return cell;
+}
+
+function createNoteForm(segment, refreshMetadata) {
+  const isV12 = currentFile.version.startsWith('1.');
+  const unit = isV12 ? segment.parent : segment.unit;
+  if (!unit || unit.localName !== (isV12 ? 'trans-unit' : 'unit')) return null;
+
+  const form = document.createElement('form');
+  form.className = 'segment-note-form';
+  const label = document.createElement('label');
+  label.textContent = '메모 추가';
+  const input = document.createElement('textarea');
+  input.rows = 2;
+  input.required = true;
+  input.placeholder = '같은 번역 단위의 행에 표시됩니다.';
+  label.append(input);
+  const add = document.createElement('button');
+  add.className = 'outline-button save-button';
+  add.type = 'submit';
+  add.textContent = '메모 추가';
+  const feedback = document.createElement('span');
+  feedback.setAttribute('role', 'status');
+  form.append(label, add, feedback);
+  input.addEventListener('input', () => {
+    input.setCustomValidity('');
+    feedback.textContent = '';
+  });
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const text = input.value.trim();
+    if (!text) {
+      input.setCustomValidity('메모 내용을 입력하세요.');
+      input.reportValidity();
+      return;
+    }
+    appendUnitNote(unit, isV12, text);
+    form.reset();
+    refreshMetadata();
+    feedback.textContent = '메모를 추가했습니다.';
+    input.focus();
+  });
+  return form;
+}
+
+function appendUnitNote(unit, isV12, text) {
+  const create = (name) => unit.ownerDocument.createElementNS(
+    unit.namespaceURI, unit.prefix ? `${unit.prefix}:${name}` : name
+  );
+  const note = create('note');
+  note.textContent = text;
+  const children = [...unit.children];
+  if (isV12) {
+    unit.insertBefore(note, children.find((child) => child.namespaceURI !== unit.namespaceURI) || null);
+    return;
+  }
+  let notes = children.find((child) => child.namespaceURI === unit.namespaceURI && child.localName === 'notes');
+  if (!notes) {
+    notes = create('notes');
+    const next = children.find((child) =>
+      child.namespaceURI === unit.namespaceURI && ['originalData', 'segment', 'ignorable'].includes(child.localName)
+    );
+    unit.insertBefore(notes, next || null);
+  }
+  notes.append(note);
+}
+
+function segmentMetadataPanel(segment, refreshMetadata) {
+  const parent = segment.parent || segment.sourceElement?.parentElement;
+  const target = directChild(parent, 'target');
+  const isV12 = currentFile.version.startsWith('1.');
+  const details = [];
+  if (isV12) {
+    const marker = segment.sourceElement?.localName === 'mrk' ? targetForSegment(segment) : null;
+    const state = target?.getAttribute('state') || marker?.getAttribute('state');
+    const qualifier = marker?.getAttribute('state-qualifier') || target?.getAttribute('state-qualifier');
+    const approved = parent?.getAttribute('approved');
+    if (state) details.push(state);
+    if (qualifier) details.push(`세부 상태: ${qualifier}`);
+    if (approved) details.push(`승인: ${approved}`);
+  } else {
+    const state = parent?.getAttribute('state');
+    const subState = parent?.getAttribute('subState');
+    if (state) details.push(state);
+    if (subState) details.push(`세부 상태: ${subState}`);
+  }
+
+  const notes = [];
+  for (const scope of new Set([parent, segment.unit])) {
+    if (!scope) continue;
+    const children = [...scope.children];
+    const candidates = isV12 ? children : children.flatMap((node) =>
+      node.localName === 'notes' && node.namespaceURI === scope.namespaceURI ? [...node.children] : [node]
+    );
+    for (const note of candidates) {
+      if (note.localName !== 'note' || note.namespaceURI !== scope.namespaceURI || !note.textContent.trim()) continue;
+      const label = isV12 ? note.getAttribute('from') : note.getAttribute('category');
+      notes.push({ node: note, text: label ? `${label}: ${note.textContent.trim()}` : note.textContent.trim() });
+    }
+  }
+
+  const info = document.createElement('dl');
+  info.className = 'segment-metadata';
+  for (const [title, values] of [
+    ['번역 상태', details.length ? details : ['파일에 기록된 상태 없음']],
+    ['메모', notes.length ? notes : ['파일에 기록된 메모 없음']],
+  ]) {
+    const term = document.createElement('dt');
+    term.textContent = title;
+    info.append(term);
+    for (const value of values) {
+      const description = document.createElement('dd');
+      if (typeof value === 'string') {
+        description.textContent = value;
+      } else {
+        description.className = 'segment-note-entry';
+        const body = document.createElement('span');
+        body.textContent = value.text;
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'segment-note-delete';
+        remove.textContent = '삭제';
+        remove.setAttribute('aria-label', `메모 삭제: ${value.text}`);
+        remove.addEventListener('click', () => {
+          if (!window.confirm('이 메모를 삭제할까요?')) return;
+          const container = value.node.parentElement;
+          value.node.remove();
+          if (container.localName === 'notes' && !container.childElementCount) container.remove();
+          refreshMetadata();
+        });
+        description.append(body, remove);
+      }
+      info.append(description);
+    }
+  }
+  return info;
 }
 
 function setSearchButton(activeButton) {
@@ -428,14 +651,17 @@ function cancelSearch() {
 }
 
 function copySegment(segment) {
-  if (!segment.sourceElement) return;
+  const source = segment.sourceElement;
+  if (!source) return false;
+  const copyFrom = source.localName === 'source' ? directChild(source.parentElement, 'seg-source') || source : source;
+  if (sameChildContent(copyFrom, targetForSegment(segment))) return false;
+
   targetEdits.delete(segment);
   rememberOriginalTarget(segment);
   const target = targetForSegment(segment, true);
-  const source = segment.sourceElement;
-  const copyFrom = source.localName === 'source' ? directChild(source.parentElement, 'seg-source') || source : source;
   target.replaceChildren(...Array.from(copyFrom.childNodes, (node) => node.cloneNode(true)));
   Object.assign(segment, segmentContent(segment.parent || source.parentElement, source, target));
+  return true;
 }
 
 function rememberOriginalTarget(segment) {
@@ -454,9 +680,13 @@ function isModified(segment) {
     const mid = segment.sourceElement.getAttribute('mid');
     original = segmentedMarkers(original).find((marker) => marker.getAttribute('mid') === mid);
   }
-  const before = [...(original?.childNodes || [])];
-  const after = [...(targetForSegment(segment)?.childNodes || [])];
-  return before.length !== after.length || before.some((node, index) => !node.isEqualNode(after[index]));
+  return !sameChildContent(original, targetForSegment(segment));
+}
+
+function sameChildContent(first, second) {
+  const before = first?.childNodes || [];
+  const after = second?.childNodes || [];
+  return before.length === after.length && Array.from(before).every((node, index) => node.isEqualNode(after[index]));
 }
 
 function targetForSegment(segment, create = false) {
@@ -505,8 +735,7 @@ function editTarget(segment, cell) {
   if (!parent) return;
   const existing = targetForSegment(segment);
   const draft = existing?.cloneNode(true) || parent.ownerDocument.createDocumentFragment();
-  const slots = [];
-  const tokens = [];
+  const tokens = new Map();
   const content = [];
   let prefix = '⟦';
   while (draft.textContent.includes(prefix)) prefix += '⟦';
@@ -514,76 +743,64 @@ function editTarget(segment, cell) {
   const form = document.createElement('form');
   form.className = 'target-editor';
   form.setAttribute('aria-label', `${segment.id} Target 편집`);
-  function addToken(label) {
+  function addToken(label, node, edge) {
     const token = `${prefix}${label}⟧`;
-    tokens.push(token);
+    tokens.set(token, { node, edge });
     content.push(token);
   }
 
-  function addTextSlot(container, before, nodes) {
-    const initialValue = nodes.map((node) => node.nodeValue).join('').replace(/\r\n?/g, '\n');
-    content.push(initialValue);
-    slots.push((value) => {
-      if (value === initialValue) return;
-      nodes.forEach((node) => node.remove());
-      if (value) container.insertBefore(parent.ownerDocument.createTextNode(value), before);
-    });
-  }
-
   function showParts(container) {
-    let textNodes = [];
     for (const node of container.childNodes) {
       if (node.nodeType === Node.TEXT_NODE || node.nodeType === Node.CDATA_SECTION_NODE) {
-        textNodes.push(node);
+        content.push(node.nodeValue);
         continue;
       }
-      addTextSlot(container, node, textNodes);
-      textNodes = [];
       const number = ++tagNumber;
       if (node.nodeType !== Node.ELEMENT_NODE || atomicInlineTags.has(node.localName)) {
-        addToken(number);
+        addToken(number, node, 'single');
       } else {
-        addToken(`${number}›`);
+        addToken(`${number}›`, node, 'start');
         showParts(node);
-        addToken(`‹${number}`);
+        addToken(`‹${number}`, node, 'end');
       }
     }
-    addTextSlot(container, null, textNodes);
   }
 
   showParts(draft);
   const input = document.createElement('textarea');
   input.rows = 4;
   input.value = content.join('');
+  const initialValue = input.value;
   input.setAttribute('aria-label', '전체 번역문');
-  if (tokens.length) {
+  if (tokens.size) {
     const hint = document.createElement('small');
-    hint.textContent = '번호 표식은 태그입니다. 표식의 내용과 순서를 유지하세요.';
+    hint.textContent = '번호 태그는 옮길 수 있습니다. 표식을 빠뜨리거나 중복하지 말고 시작·끝 태그의 짝을 맞추세요.';
     form.append(hint);
   }
   form.append(input);
   const tokenPattern = new RegExp(`(${prefix}(?:‹\\d+|\\d+›?)⟧)`, 'g');
   const splitText = () => input.value.split(tokenPattern);
   const validate = () => {
-    if (!tokens.length) return true;
-    const parts = splitText();
-    const valid = parts.length === tokens.length * 2 + 1 &&
-      tokens.every((token, index) => parts[index * 2 + 1] === token);
-    if (!valid) {
-      const message = '번호 태그를 원래대로 복원한 뒤 적용하세요.';
+    if (!tokens.size) return true;
+    const message = validateTagOrder(splitText(), tokens);
+    if (message) {
       input.setCustomValidity(message);
       if (input.isConnected) input.reportValidity();
       else window.alert(message);
     }
-    return valid;
+    return !message;
   };
   input.addEventListener('input', () => input.setCustomValidity(''));
   const commit = () => {
-    const parts = tokens.length ? splitText() : [input.value];
-    slots.forEach((apply, index) => apply(parts[index * 2]));
+    if (input.value === initialValue) {
+      targetEdits.delete(segment);
+      return;
+    }
+    const parts = tokens.size ? splitText() : [input.value];
+    const updated = rebuildTaggedText(parent.ownerDocument, parts, tokens);
     rememberOriginalTarget(segment);
     const target = targetForSegment(segment, true);
-    target.replaceChildren(...draft.childNodes);
+    target.replaceChildren(updated);
     Object.assign(segment, segmentContent(parent, segment.sourceElement, target));
     targetEdits.delete(segment);
   };
@@ -616,6 +833,45 @@ function editTarget(segment, cell) {
   targetEdits.set(segment, { form, validate, commit });
   mountTargetEditor(cell, form);
   input.focus();
+}
+
+function validateTagOrder(parts, tokens) {
+  const seen = new Set();
+  const open = [];
+  for (let index = 1; index < parts.length; index += 2) {
+    const token = parts[index];
+    const tag = tokens.get(token);
+    if (!tag || seen.has(token)) return '번호 태그가 추가되었거나 중복되었습니다.';
+    seen.add(token);
+  }
+  if (seen.size !== tokens.size) return '누락된 번호 태그를 복원한 뒤 적용하세요.';
+  for (let index = 1; index < parts.length; index += 2) {
+    const { node, edge } = tokens.get(parts[index]);
+    if (edge === 'start') open.push(node);
+    if (edge === 'end' && open.pop() !== node) return '시작·끝 태그의 짝과 중첩을 확인하세요.';
+  }
+  return '';
+}
+
+function rebuildTaggedText(doc, parts, tokens) {
+  const fragment = doc.createDocumentFragment();
+  const containers = [fragment];
+  parts.forEach((part, index) => {
+    const container = containers[containers.length - 1];
+    if (index % 2 === 0) {
+      if (part) container.append(doc.createTextNode(part));
+      return;
+    }
+    const { node, edge } = tokens.get(part);
+    if (edge === 'end') {
+      containers.pop();
+      return;
+    }
+    const clone = node.cloneNode(edge === 'single');
+    container.append(clone);
+    if (edge === 'start') containers.push(clone);
+  });
+  return fragment;
 }
 
 function commitTargetEdits() {

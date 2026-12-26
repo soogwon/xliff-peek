@@ -2,9 +2,10 @@
 <xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
   <file original="sample.txt" source-language="en" target-language="ko" datatype="plaintext">
     <body>
-      <trans-unit id="welcome">
+      <trans-unit id="welcome" approved="yes">
         <source>Welcome!</source>
-        <target>환영합니다!</target>
+        <target state="translated">환영합니다!</target>
+        <note from="reviewer">환영 문구의 느낌표를 유지하세요.</note>
       </trans-unit>
       <trans-unit id="save">
         <source><g id="1" ctype="bold">Save</g> the file.</source>

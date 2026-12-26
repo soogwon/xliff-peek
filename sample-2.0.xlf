@@ -2,13 +2,22 @@
 <xliff xmlns="urn:oasis:names:tc:xliff:document:2.0" version="2.0" srcLang="en" trgLang="ko">
   <file id="sample">
     <unit id="settings">
-      <segment id="open">
+      <notes>
+        <note category="context">설정 화면의 버튼 문구입니다.</note>
+      </notes>
+      <segment id="open" state="reviewed">
         <source>Open <pc id="1" type="fmt">settings</pc>.</source>
         <target><pc id="1" type="fmt">설정</pc>을 여세요.</target>
       </segment>
       <segment id="apply" state="initial">
         <source>Apply changes.</source>
         <target/>
+      </segment>
+    </unit>
+    <unit id="help">
+      <segment id="close">
+        <source>Close help.</source>
+        <target>도움말을 닫으세요.</target>
       </segment>
     </unit>
   </file>
