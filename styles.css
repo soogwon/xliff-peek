@@ -40,7 +40,8 @@ main { width: min(1400px, calc(100% - 40px)); margin: 0 auto; }
 .eyebrow { color: var(--accent); font-size: 12px; font-weight: 900; letter-spacing: .2em; }
 h1 { margin: 22px 0 18px; font-family: Georgia, "Times New Roman", serif; font-size: clamp(64px, 10vw, 112px); font-weight: 400; line-height: .88; letter-spacing: -.055em; }
 h1 em { color: var(--accent); font-weight: 400; }
-.hero-copy { color: var(--muted); margin: 0 auto 42px; font-size: 15px; }
+.usage-note { margin: 16px auto 0; color: var(--muted); font-size: 13px; line-height: 1.7; word-break: keep-all; text-wrap: pretty; }
+.hero-copy { word-break: keep-all; color: var(--muted); margin: 0 auto 42px; font-size: 15px; }
 
 .drop-zone {
   display: flex;
@@ -100,7 +101,7 @@ h1 em { color: var(--accent); font-weight: 400; }
 .language-form button { padding: 6px 10px; }
 .outline-button { padding: 11px 16px; border: 1px solid var(--line); background: transparent; cursor: pointer; font-size: 13px; font-weight: 700; }
 .save-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
-.save-bar p { margin: 0; color: var(--muted); font-size: 13px; }
+.save-bar p { flex: 1 1 540px; line-height: 1.6; word-break: keep-all; margin: 0; color: var(--muted); font-size: 13px; }
 .save-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .viewer-bottom-actions { position: sticky; bottom: 0; z-index: 3; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); background: var(--surface); }
 .viewer-pagination { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-right: auto; font-size: 13px; }
