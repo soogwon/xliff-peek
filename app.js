@@ -7,6 +7,8 @@ const uploadView = document.querySelector('#uploadView');
 const viewer = document.querySelector('#viewer');
 const errorMessage = document.querySelector('#errorMessage');
 const segmentList = document.querySelector('#segmentList');
+const clipboardStatus = document.querySelector('#clipboardStatus');
+let clipboardStatusTimer;
 const emptyState = document.querySelector('#emptyState');
 const searchInput = document.querySelector('#searchInput');
 const columnFilter = document.querySelector('#columnFilter');
@@ -145,7 +147,7 @@ async function loadFile(file) {
     viewerSentenceView.checked = sentenceView.checked;
     viewerSentenceView.disabled = !parsed.version.startsWith('1.');
     viewerSentenceHint.textContent = viewerSentenceView.disabled
-      ? 'XLIFF 2.0은 파일에 정의된 세그먼트대로 표시합니다.'
+      ? '이 버전은 파일에 정의된 세그먼트대로 표시합니다.'
       : '1.2 파일에 기록된 세그먼트 경계를 사용합니다.';
 
     document.querySelector('#fileName').textContent = file.name;
@@ -225,11 +227,16 @@ function parseV20(xml) {
   const targetLanguage = root.getAttribute('trgLang');
   const parsedSegments = [];
 
-  byLocalName(xml, 'unit').forEach((unit, unitIndex) => {
+  const isV22 = root.getAttribute('version') === '2.2';
+  const units = isV22 ? [...root.getElementsByTagNameNS(root.namespaceURI, 'unit')] : byLocalName(xml, 'unit');
+  units.forEach((unit, unitIndex) => {
     const unitId = unit.getAttribute('id') || String(unitIndex + 1);
     // segment와 ignorable이 섞인 문서에서도 원래 문서 순서를 유지한다.
-    const uniqueParts = [...unit.getElementsByTagName('*')]
-      .filter((element) => element.localName === 'segment' || element.localName === 'ignorable');
+    const parts = isV22 ? unit.children : unit.getElementsByTagName('*');
+    const uniqueParts = [...parts].filter((element) =>
+      (!isV22 || element.namespaceURI === root.namespaceURI) &&
+      (element.localName === 'segment' || element.localName === 'ignorable')
+    );
 
     if (!uniqueParts.length) {
       const source = directChild(unit, 'source');
@@ -256,7 +263,28 @@ function byLocalName(root, name) {
 }
 
 function directChild(parent, name) {
-  return parent ? [...parent.children].find((child) => child.localName === name) || null : null;
+  return parent ? [...parent.children].find((child) =>
+    child.localName === name && child.namespaceURI === parent.namespaceURI
+  ) || null : null;
+}
+
+const pgsNamespace = 'urn:oasis:names:tc:xliff:pgs:1.0';
+
+function messageVariant(segment) {
+  if (currentFile.version !== '2.2' || segment.parent.localName !== 'segment') return null;
+  const selector = segment.unit.getAttributeNS(pgsNamespace, 'switch');
+  const variant = segment.parent.getAttributeNS(pgsNamespace, 'case');
+  if (selector === null && variant === null) return null;
+  const variables = selector?.trim().match(/\S+/g) || [];
+  const values = variant?.trim().match(/\S+/g) || [];
+  const valid = variables.length > 0 && variables.length === values.length &&
+    variables.every((variable, index) => {
+      const match = /^(plural|ordinal|gender|select):\S+$/.exec(variable);
+      if (!match) return false;
+      return !['plural', 'ordinal'].includes(match[1]) ||
+        /^(?:-?\d+(?:\.\d+)?|zero|one|two|few|many|other)$/.test(values[index]);
+    });
+  return { selector, variant, valid };
 }
 
 function elementContent(element) {
@@ -321,9 +349,14 @@ function tagParts(element, numbers) {
 }
 
 function translationStatus(segment) {
+  const parent = segment.parent || segment.sourceElement?.parentElement;
+  const reviewByState = currentFile.version.startsWith('1.') &&
+    directChild(parent, 'target')?.getAttribute('state') === 'needs-review-translation';
   const plainText = (parts) => parts.map((part) => part.text || '').join('');
+  const variant = messageVariant(segment);
+  const warnings = variant && !variant.valid ? ['메시지 변형 조건 확인 필요'] : [];
   if (!plainText(segment.targetParts).trim() && !segment.targetParts.some((part) => part.number)) {
-    return { status: 'missing', warnings: [] };
+    return { missing: true, reviewByState, warnings, variant };
   }
 
   const placeholders = (parts) => {
@@ -342,7 +375,6 @@ function translationStatus(segment) {
       .filter((token) => token !== '%%');
   };
   const tags = (parts) => parts.filter((part) => part.number).map((part) => `${part.number}:${part.edge}`);
-  const warnings = [];
   for (const [label, source, target] of [
     ['인라인 태그', tags(segment.sourceParts), tags(segment.targetParts)],
     ['플레이스홀더', placeholders(segment.sourceParts), placeholders(segment.targetParts)],
@@ -354,16 +386,20 @@ function translationStatus(segment) {
     const extra = [...remaining.values()].some((count) => count < 0);
     if (missing || extra) warnings.push(`${label} ${missing && extra ? '누락 및 추가·중복' : missing ? '누락' : '추가·중복'}`);
   }
-  return { status: warnings.length ? 'review' : 'translated', warnings };
+  return { missing: false, reviewByState, warnings, variant };
 }
 
-function renderSegments(focusSegment, focusTarget = false, focusState = false) {
+function renderSegments(focusSegment, focusMode = 'actions') {
   const query = searchInput.value.trim().toLocaleLowerCase();
   const column = activeSearchButton?.dataset.column;
-  const checked = segments.map((segment) => ({ segment, ...translationStatus(segment), modified: isModified(segment) }));
+  const checked = segments.map((segment) => {
+    const status = translationStatus(segment);
+    return { segment, ...status, review: status.reviewByState || status.warnings.length > 0, modified: isModified(segment) };
+  });
   const counts = { all: segments.length, missing: 0, review: 0, modified: 0 };
-  for (const { status, modified } of checked) {
-    if (status !== 'translated') counts[status]++;
+  for (const { missing, review, modified } of checked) {
+    if (missing) counts.missing++;
+    if (review) counts.review++;
     if (modified) counts.modified++;
   }
   for (const button of statusButtons) {
@@ -371,19 +407,42 @@ function renderSegments(focusSegment, focusTarget = false, focusState = false) {
     button.querySelector('span').textContent = counts[status];
     button.setAttribute('aria-pressed', String(status === statusFilter));
   }
-  const filtered = checked.filter(({ segment, status, modified }) =>
-    (statusFilter === 'all' || statusFilter === status || (statusFilter === 'modified' && modified)) &&
-    (!column || !query || segment[column].toLocaleLowerCase().includes(query))
+  const filtered = checked.filter((row) =>
+    (statusFilter === 'all' || row[statusFilter]) &&
+    (!column || !query || row.segment[column].toLocaleLowerCase().includes(query))
   );
 
+  let nextSegment;
+  if (focusMode === 'next') {
+    const visible = new Set(filtered.map((row) => row.segment));
+    nextSegment = segments.slice(segments.indexOf(focusSegment) + 1)
+      .find((segment) => segment.sourceElement && visible.has(segment));
+  }
   let focusButton;
-  segmentList.replaceChildren(...filtered.map(({ segment, warnings, modified }) => {
+  let nextTarget;
+  segmentList.replaceChildren(...filtered.map(({ segment, missing, review, warnings, reviewByState, modified, variant }) => {
     const row = document.createElement('div');
     row.className = 'segment-row';
+    row.classList.toggle('segment-row-missing', missing);
+    row.classList.toggle('segment-row-review', review);
     row.setAttribute('role', 'row');
 
-    const id = createCell('segment-id', segment.id, '');
-    id.title = segment.id;
+    const id = document.createElement('div');
+    id.className = 'segment-id';
+    const copyId = document.createElement('button');
+    copyId.type = 'button';
+    copyId.textContent = segment.id;
+    copyId.title = `클릭하여 ID 복사: ${segment.id}`;
+    copyId.setAttribute('aria-label', `ID 복사: ${segment.id}`);
+    copyId.addEventListener('click', () => copySegmentId(segment.id, copyId));
+    id.append(copyId);
+    if (variant) {
+      const label = document.createElement('span');
+      label.className = 'segment-variant';
+      label.textContent = `변형: ${variant.variant || '미지정'}`;
+      if (variant.selector) label.title = `선택 조건: ${variant.selector}`;
+      id.append(label);
+    }
     const source = createContentCell('segment-source', segment.source, segment.sourceParts, '—', column === 'source' ? query : '');
     const target = createContentCell(`segment-target${segment.target ? '' : ' missing'}`, segment.target, segment.targetParts, '번역 없음', column === 'target' ? query : '');
     target.tabIndex = 0;
@@ -398,6 +457,7 @@ function renderSegments(focusSegment, focusTarget = false, focusState = false) {
     });
     const pendingEdit = targetEdits.get(segment);
     if (pendingEdit) mountTargetEditor(target, pendingEdit.form);
+    if (segment === nextSegment) nextTarget = target;
     const actions = document.createElement('div');
     actions.className = 'segment-actions';
     const menu = document.createElement('details');
@@ -421,7 +481,11 @@ function renderSegments(focusSegment, focusTarget = false, focusState = false) {
       trigger.focus();
     });
     const stateCell = createTranslationStateCell(segment);
-    if (segment === focusSegment) focusButton = focusState ? stateCell.querySelector('select') : focusTarget ? target : trigger;
+    if (segment === focusSegment) {
+      if (focusMode === 'state') focusButton = stateCell.querySelector('select');
+      else if (focusMode === 'actions') focusButton = trigger;
+      else focusButton = target;
+    }
     const panel = document.createElement('div');
     panel.className = 'segment-menu-panel';
     const metadata = document.createElement('div');
@@ -443,9 +507,15 @@ function renderSegments(focusSegment, focusTarget = false, focusState = false) {
     if (warnings.length) {
       const warning = document.createElement('div');
       warning.className = 'segment-warning';
-      warning.textContent = warnings.join(' · ');
+      warning.textContent = `검사: ${warnings.join(' · ')}`;
       warning.title = warning.textContent;
       actions.append(warning);
+    }
+    if (reviewByState) {
+      const badge = document.createElement('div');
+      badge.className = 'segment-state-review';
+      badge.textContent = '상태: 번역 검토 필요';
+      actions.append(badge);
     }
     row.append(id, source, target, stateCell, actions);
     return row;
@@ -455,7 +525,36 @@ function renderSegments(focusSegment, focusTarget = false, focusState = false) {
     ? `${filtered.length} / ${segments.length} segments`
     : `${segments.length} segments`;
   emptyState.classList.toggle('hidden', filtered.length !== 0);
-  if (focusSegment) (focusButton || searchInput).focus();
+  if (nextTarget) editTarget(nextSegment, nextTarget);
+  else if (focusSegment) {
+    const fallback = activeSearchButton ? searchInput : statusButtons.find((button) => button.dataset.status === statusFilter);
+    (focusButton || fallback)?.focus();
+  }
+}
+
+async function copySegmentId(id, button) {
+  let message = 'ID를 복사했습니다.';
+  try {
+    await navigator.clipboard.writeText(id);
+  } catch {
+    // Older browsers and some local-file contexts restrict the Clipboard API.
+    const field = document.createElement('textarea');
+    field.value = id;
+    field.className = 'clipboard-fallback';
+    document.body.append(field);
+    try {
+      field.select();
+      if (!document.execCommand('copy')) message = 'ID를 복사하지 못했습니다.';
+    } catch {
+      message = 'ID를 복사하지 못했습니다.';
+    } finally {
+      field.remove();
+      button.focus({ preventScroll: true });
+    }
+  }
+  clearTimeout(clipboardStatusTimer);
+  clipboardStatus.textContent = message;
+  clipboardStatusTimer = setTimeout(() => { clipboardStatus.textContent = ''; }, 2200);
 }
 
 function createTranslationStateCell(segment) {
@@ -489,7 +588,7 @@ function createTranslationStateCell(segment) {
     if (!element) return;
     if (select.value) element.setAttribute('state', select.value);
     else element.removeAttribute('state');
-    renderSegments(segment, false, true);
+    renderSegments(segment, 'state');
   });
   cell.append(select);
   return cell;
@@ -499,6 +598,8 @@ function createNoteForm(segment, refreshMetadata) {
   const isV12 = currentFile.version.startsWith('1.');
   const unit = isV12 ? segment.parent : segment.unit;
   if (!unit || unit.localName !== (isV12 ? 'trans-unit' : 'unit')) return null;
+  const segmentId = currentFile.version === '2.2' && segment.parent.localName === 'segment'
+    ? segment.parent.getAttribute('id') : null;
 
   const form = document.createElement('form');
   form.className = 'segment-note-form';
@@ -507,7 +608,7 @@ function createNoteForm(segment, refreshMetadata) {
   const input = document.createElement('textarea');
   input.rows = 2;
   input.required = true;
-  input.placeholder = '같은 번역 단위의 행에 표시됩니다.';
+  input.placeholder = segmentId ? '이 행에 표시됩니다.' : '같은 번역 단위의 행에 표시됩니다.';
   label.append(input);
   const add = document.createElement('button');
   add.className = 'outline-button save-button';
@@ -528,7 +629,7 @@ function createNoteForm(segment, refreshMetadata) {
       input.reportValidity();
       return;
     }
-    appendUnitNote(unit, isV12, text);
+    appendUnitNote(unit, isV12, text, segmentId);
     form.reset();
     refreshMetadata();
     feedback.textContent = '메모를 추가했습니다.';
@@ -537,12 +638,13 @@ function createNoteForm(segment, refreshMetadata) {
   return form;
 }
 
-function appendUnitNote(unit, isV12, text) {
+function appendUnitNote(unit, isV12, text, segmentId) {
   const create = (name) => unit.ownerDocument.createElementNS(
     unit.namespaceURI, unit.prefix ? `${unit.prefix}:${name}` : name
   );
   const note = create('note');
   note.textContent = text;
+  if (segmentId) note.setAttribute('ref', `#${encodeURIComponent(segmentId)}`);
   const children = [...unit.children];
   if (isV12) {
     unit.insertBefore(note, children.find((child) => child.namespaceURI !== unit.namespaceURI) || null);
@@ -559,6 +661,25 @@ function appendUnitNote(unit, isV12, text) {
   notes.append(note);
 }
 
+function noteMatchesSegment(ref, segment) {
+  if (!ref.startsWith('#') || segment.parent.localName !== 'segment') return false;
+  const selectors = ref.slice(ref.startsWith('#/') ? 2 : 1).split('/');
+  try {
+    if (decodeURIComponent(selectors.pop()) !== segment.parent.getAttribute('id')) return false;
+    const ancestors = { u: segment.unit };
+    for (let node = segment.unit.parentElement; node; node = node.parentElement) {
+      if (node.localName === 'group' && !ancestors.g) ancestors.g = node;
+      if (node.localName === 'file') ancestors.f = node;
+    }
+    return selectors.every((selector) => {
+      const match = /^([fgu])=(.+)$/.exec(selector);
+      return match && ancestors[match[1]]?.getAttribute('id') === decodeURIComponent(match[2]);
+    });
+  } catch {
+    return false;
+  }
+}
+
 function segmentMetadataPanel(segment, refreshMetadata) {
   const parent = segment.parent || segment.sourceElement?.parentElement;
   const target = directChild(parent, 'target');
@@ -568,10 +689,8 @@ function segmentMetadataPanel(segment, refreshMetadata) {
     const marker = segment.sourceElement?.localName === 'mrk' ? targetForSegment(segment) : null;
     const state = target?.getAttribute('state') || marker?.getAttribute('state');
     const qualifier = marker?.getAttribute('state-qualifier') || target?.getAttribute('state-qualifier');
-    const approved = parent?.getAttribute('approved');
     if (state) details.push(state);
     if (qualifier) details.push(`세부 상태: ${qualifier}`);
-    if (approved) details.push(`승인: ${approved}`);
   } else {
     const state = parent?.getAttribute('state');
     const subState = parent?.getAttribute('subState');
@@ -588,15 +707,20 @@ function segmentMetadataPanel(segment, refreshMetadata) {
     );
     for (const note of candidates) {
       if (note.localName !== 'note' || note.namespaceURI !== scope.namespaceURI || !note.textContent.trim()) continue;
+      const ref = currentFile.version === '2.2' ? note.getAttribute('ref') : null;
+      if (ref && !noteMatchesSegment(ref, segment)) continue;
       const label = isV12 ? note.getAttribute('from') : note.getAttribute('category');
-      notes.push({ node: note, text: label ? `${label}: ${note.textContent.trim()}` : note.textContent.trim() });
+      const appliesTo = ref ? (note.getAttribute('appliesTo') === 'target' ? 'Target' : 'Source') : '';
+      notes.push({ node: note, text: [appliesTo, label, note.textContent.trim()].filter(Boolean).join(': ') });
     }
   }
 
   const info = document.createElement('dl');
   info.className = 'segment-metadata';
+  const variant = messageVariant(segment);
   for (const [title, values] of [
     ['번역 상태', details.length ? details : ['파일에 기록된 상태 없음']],
+    ...(variant ? [['메시지 변형', [`선택 조건: ${variant.selector || '미지정'}`, `값: ${variant.variant || '미지정'}`]]] : []),
     ['메모', notes.length ? notes : ['파일에 기록된 메모 없음']],
   ]) {
     const term = document.createElement('dt');
@@ -730,7 +854,10 @@ function mountTargetEditor(cell, form) {
 }
 
 function editTarget(segment, cell) {
-  if (targetEdits.has(segment)) return;
+  if (targetEdits.has(segment)) {
+    targetEdits.get(segment).form.querySelector('textarea').focus();
+    return;
+  }
   const parent = segment.parent || segment.sourceElement?.parentElement;
   if (!parent) return;
   const existing = targetForSegment(segment);
@@ -806,7 +933,7 @@ function editTarget(segment, cell) {
   };
   const cancel = () => {
     targetEdits.delete(segment);
-    renderSegments(segment, true);
+    renderSegments(segment, 'target');
   };
   const actions = document.createElement('div');
   actions.className = 'editor-actions';
@@ -825,10 +952,15 @@ function editTarget(segment, cell) {
     event.preventDefault();
     if (!validate()) return;
     commit();
-    renderSegments(segment, true);
+    renderSegments(segment, 'target');
   });
   form.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') cancel();
+    if (event.target !== input || event.key !== 'Enter' || !event.ctrlKey || event.isComposing) return;
+    event.preventDefault();
+    if (event.repeat || !validate()) return;
+    commit();
+    renderSegments(segment, 'next');
   });
   targetEdits.set(segment, { form, validate, commit });
   mountTargetEditor(cell, form);

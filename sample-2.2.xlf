@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:2.2"
+       xmlns:pgs="urn:oasis:names:tc:xliff:pgs:1.0"
+       version="2.2" srcLang="en" trgLang="de">
+  <file id="sample-22">
+    <unit id="files" pgs:switch="plural:count">
+      <notes>
+        <note id="shared">Text for the file counter.</note>
+        <note id="singular" ref="#one" appliesTo="target">Use the singular form here.</note>
+        <note id="remaining" ref="#f=sample-22/u=files/other">Keep the count placeholder.</note>
+      </notes>
+      <segment id="one" pgs:case="one" state="translated">
+        <source>One file</source>
+        <target>Eine Datei</target>
+      </segment>
+      <segment id="other" pgs:case="other" state="translated">
+        <source><ph id="count" disp="{count}"/> files</source>
+        <target><ph id="count" disp="{count}"/> Dateien</target>
+      </segment>
+    </unit>
+  </file>
+</xliff>

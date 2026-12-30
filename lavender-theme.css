@@ -1,0 +1,33 @@
+:root {
+  --ink: #201b35;
+  --muted: #655e75;
+  --paper: #f6f3fa;
+  --surface: #fefcff;
+  --line: #ddd5e8;
+  --accent: #6944a2;
+  --accent-soft: #eee2fa;
+  --green: #62458c;
+}
+
+.brand-mark { display: block; flex: none; background: transparent; }
+.drop-zone, .compact-drop { border-color: #a497b5; }
+.drop-zone small { color: var(--muted); }
+.segment-modified { background: var(--accent-soft); }
+.target-editor textarea { border: 1px solid #ad95cf; }
+.target-editor textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.header-note { text-decoration: none; }
+.header-note:hover, .header-note:focus-visible { color: var(--accent); }
+footer a { color: inherit; }
+.help-content { padding-inline: 16px; }
+.help-content h1 { font-family: Georgia, "Times New Roman", serif; }
+.help-content a { color: var(--accent); text-underline-offset: 0.18em; }
+.help-content code {
+  padding: 0.12em 0.35em;
+  border-radius: 4px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.version-help section + section { border-top: 1px solid var(--line); margin-top: 28px; }

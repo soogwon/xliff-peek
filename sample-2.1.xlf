@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:2.0"
+       xmlns:mda="urn:oasis:names:tc:xliff:metadata:2.0"
+       version="2.1" srcLang="en" trgLang="ko">
+  <file id="sample-21">
+    <unit id="settings">
+      <mda:metadata>
+        <mda:metaGroup category="context">
+          <mda:meta type="screen">Preferences</mda:meta>
+        </mda:metaGroup>
+      </mda:metadata>
+      <segment id="open" state="translated">
+        <source>Open <pc id="1" type="fmt">settings</pc>.</source>
+        <target><pc id="1" type="fmt">설정</pc>을 여세요.</target>
+      </segment>
+    </unit>
+  </file>
+</xliff>

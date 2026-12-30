@@ -4,11 +4,16 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>번역 상태 도움말 · XLIFF Peek</title>
+    <link rel="icon" type="image/png" href="./xliff-peek-lavender.png" />
     <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./lavender-theme.css" />
   </head>
   <body>
     <header class="site-header">
-      <a class="brand" href="./index.html">XLIFF Peek</a>
+      <a class="brand" href="./index.html" aria-label="XLIFF Peek 홈">
+        <img class="brand-mark" src="./xliff-peek-lavender.png" width="32" height="32" alt="" />
+        <span>XLIFF Peek</span>
+      </a>
     </header>
     <main class="help-content">
       <h1>번역 상태</h1>
@@ -33,9 +38,9 @@
       </table>
       <p><a href="https://docs.oasis-open.org/xliff/v1.2/os/xliff-core.html">OASIS XLIFF 1.2 명세</a></p>
 
-      <h2>XLIFF 2.0</h2>
+      <h2>XLIFF 2.0, 2.1 및 2.2</h2>
       <p><code>&lt;segment state="reviewed"&gt;</code>처럼 각 세그먼트에 저장됩니다. 파일에서 상태가 생략되어 있으면 기본값인 <strong>초기</strong>로 표시됩니다.</p>
-      <table class="help-status-table" aria-label="XLIFF 2.0 번역 상태">
+      <table class="help-status-table" aria-label="XLIFF 2.0, 2.1 및 2.2 번역 상태">
         <thead><tr><th scope="col">표시 이름</th><th scope="col">XLIFF 코드</th></tr></thead>
         <tbody>
           <tr><td>초기</td><td><code>initial</code></td></tr>
@@ -47,7 +52,7 @@
       <p><a href="https://docs.oasis-open.org/xliff/xliff-core/v2.0/os/xliff-core-v2.0-os.html">OASIS XLIFF 2.0 명세</a></p>
 
       <h2>상태 드롭다운과 행 필터</h2>
-      <p><strong>수정됨</strong>은 현재 탭에서 Target 내용이 달라진 행을 보여줍니다. <strong>검토 필요</strong>는 태그나 플레이스홀더 검사에서 경고가 나온 행을 보여줍니다. 번역문을 편집해도 드롭다운의 번역 상태는 자동으로 바뀌지 않습니다.</p>
+      <p><strong>수정됨</strong>은 현재 탭에서 Target 내용이 달라진 행을 보여줍니다. <strong>검토 필요</strong>에는 번역 검토 필요 상태인 행과 태그·플레이스홀더 검사에서 경고가 나온 행이 모두 표시됩니다. 두 조건에 모두 해당하는 행은 한 건으로 집계됩니다. 번역문을 편집해도 드롭다운의 번역 상태는 자동으로 바뀌지 않습니다.</p>
     </main>
   </body>
 </html>

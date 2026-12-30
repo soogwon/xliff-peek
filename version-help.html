@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>XLIFF 버전과 세그먼트 · XLIFF Peek</title>
+    <link rel="icon" type="image/png" href="./xliff-peek-lavender.png" />
+    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./lavender-theme.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="./index.html" aria-label="XLIFF Peek 홈">
+        <img class="brand-mark" src="./xliff-peek-lavender.png" width="32" height="32" alt="" />
+        <span>XLIFF Peek</span>
+      </a>
+    </header>
+    <main class="help-content version-help">
+      <h1>XLIFF 버전과 세그먼트</h1>
+      <p>XLIFF Peek은 파일에 기록된 경계를 사용해 Source와 Target을 연결합니다. 문장부호로 경계를 새로 만들지 않습니다.</p>
+
+      <section>
+        <h2>XLIFF 1.2</h2>
+        <p>번역 단위는 <code>&lt;trans-unit&gt;</code>입니다. 파일에서 단위를 더 작게 나눌 때는 <code>&lt;seg-source&gt;</code> 안에 <code>&lt;mrk mtype="seg"&gt;</code>로 경계를 기록하고, 같은 <code>mid</code>로 번역문과 연결합니다.</p>
+        <p><strong>문장을 나누어 표시</strong>를 켜면 연결할 수 있는 기존 경계마다 한 행을 보여주고, 수정한 번역은 해당 <code>mid</code>에 반영합니다. 옵션이 꺼져 있거나 사용할 수 있는 경계가 없으면 번역 단위 하나를 한 행으로 표시합니다.</p>
+        <p><a href="./sentence-help.html">문장을 나누어 표시 도움말</a> · <a href="https://docs.oasis-open.org/xliff/v1.2/os/xliff-core.html">OASIS 1.2 명세</a></p>
+      </section>
+
+      <section>
+        <h2>XLIFF 2.0</h2>
+        <p><code>&lt;unit&gt;</code> 안의 <code>&lt;segment&gt;</code>에 원문과 번역문이 함께 들어갑니다. <code>&lt;ignorable&gt;</code>에는 세그먼트 사이의 공백이나 코드처럼 번역 대상이 아닌 내용이 들어갈 수 있습니다.</p>
+        <p>XLIFF Peek은 <code>&lt;segment&gt;</code>와 <code>&lt;ignorable&gt;</code>을 파일 순서대로 각각 표시합니다. 이 방식은 2.1과 2.2에도 적용되며, 1.2 전용인 <strong>문장을 나누어 표시</strong> 옵션은 비활성화됩니다.</p>
+        <p><a href="https://docs.oasis-open.org/xliff/xliff-core/v2.0/os/xliff-core-v2.0-os.html">OASIS 2.0 명세</a></p>
+      </section>
+
+      <section>
+        <h2>XLIFF 2.1</h2>
+        <p>2.0과 같은 코어 네임스페이스와 세그먼트 구조를 사용합니다. 2.1에는 ITS 2.0 데이터 범주를 표현하는 모듈이 추가됐습니다. XLIFF Peek의 표와 Target 편집은 2.0과 같은 방식으로 동작합니다.</p>
+        <p><a href="https://docs.oasis-open.org/xliff/xliff-core/v2.1/xliff-core-v2.1.html">OASIS 2.1 명세</a></p>
+      </section>
+
+      <section>
+        <h2>XLIFF 2.2</h2>
+        <p>코어 네임스페이스가 <code>urn:oasis:names:tc:xliff:document:2.2</code>로 바뀌었습니다. 복수형·서수·성·선택 조건에 따른 메시지 변형을 기록할 수 있고, 메모의 <code>ref</code>로 같은 단위 안의 세그먼트를 가리킬 수 있습니다.</p>
+        <p>XLIFF Peek은 메시지 변형을 행별로 표시합니다. <strong>…</strong> 메뉴에서 <code>pgs:switch</code> 선택 조건과 <code>pgs:case</code> 값, 해당 행의 메모를 확인할 수 있습니다. Target을 편집하면 선택한 행의 번역문이 바뀌고 기존 변형 속성은 유지됩니다.</p>
+        <p><a href="https://docs.oasis-open.org/xliff/xliff-core/v2.2/xliff-core-v2.2-part1.html">OASIS 2.2 코어 명세</a> · <a href="https://docs.oasis-open.org/xliff/xliff-core/v2.2/xliff-extended-v2.2-part2.html">OASIS 2.2 확장 명세</a></p>
+      </section>
+      <section>
+        <h2 id="version-comparison">버전 비교표</h2>
+        <table class="help-status-table" aria-labelledby="version-comparison">
+          <thead>
+            <tr>
+              <th scope="col">버전</th>
+              <th scope="col">파일의 세그먼트 구조</th>
+              <th scope="col">XLIFF Peek에서 표시·편집하는 방식</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">1.2</th>
+              <td><code>&lt;trans-unit&gt;</code> 안의 <code>&lt;seg-source&gt;</code>에 경계를 기록할 수 있음</td>
+              <td>옵션을 켜면 기존 경계별로 표시하고 같은 <code>mid</code>의 Target을 편집. 사용할 경계가 없거나 옵션을 끄면 단위별로 표시.</td>
+            </tr>
+            <tr>
+              <th scope="row">2.0</th>
+              <td><code>&lt;unit&gt;</code> 안의 <code>&lt;segment&gt;</code>와 <code>&lt;ignorable&gt;</code></td>
+              <td>파일 순서대로 각 요소를 한 행으로 표시하고 해당 행의 Target을 편집.</td>
+            </tr>
+            <tr>
+              <th scope="row">2.1</th>
+              <td>2.0과 같은 구조와 코어 네임스페이스. ITS 모듈 추가.</td>
+              <td>2.0과 같은 방식으로 표시하고 편집.</td>
+            </tr>
+            <tr>
+              <th scope="row">2.2</th>
+              <td>새 코어 네임스페이스. 메시지 변형 조건과 메모의 세그먼트 참조 지원.</td>
+              <td>변형별로 행을 표시. <strong>…</strong> 메뉴에서 조건과 행별 메모를 확인하고 해당 행의 Target을 편집.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </main>
+  </body>
+</html>
