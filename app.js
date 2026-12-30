@@ -37,6 +37,12 @@ let currentFile;
 let activeSearchButton;
 
 fileInput.addEventListener('change', () => fileInput.files[0] && loadFile(fileInput.files[0]));
+document.querySelector('#homeLink').addEventListener('click', (event) => {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  resetViewer();
+  window.scrollTo(0, 0);
+});
 document.querySelector('#backButton').addEventListener('click', resetViewer);
 document.querySelector('#openAnotherButton').addEventListener('click', () => fileInput.click());
 sentenceView.addEventListener('change', () => {
@@ -1184,6 +1190,7 @@ function resetViewer() {
   viewer.classList.add('hidden');
   uploadView.classList.remove('hidden');
   fileInput.value = '';
+  errorMessage.textContent = '';
   segments = [];
   currentFile = undefined;
   targetEdits.clear();
