@@ -42,9 +42,9 @@ XLIFF 1.2, 2.0, 2.1, 2.2의 원문과 번역문을 나란히 보고, Target을 �
 
 ## 테스트 샘플
 
-- [XLIFF 1.2](sample-1.2.xlf)와 [XLIFF 2.0](sample-2.0.xlf)으로 인라인 태그, 빈 Target, 메모와 번역 상태, 편집 및 다운로드를 확인할 수 있습니다.
-- [문장 경계가 있는 1.2](sample-1.2-segmented.xlf)로 3행과 1행 사이의 전환을 확인할 수 있습니다.
-- [XLIFF 2.1](sample-2.1.xlf)로 Target 편집 및 다운로드 후 버전, 인라인 태그와 속성, 메타데이터 모듈의 보존을 확인할 수 있습니다.
-- [XLIFF 2.2 코어](sample-2.2-core.xlf)로 공통 메모와 행별 메모, 인라인 태그, 빈 Target을 확인할 수 있습니다. 이 샘플은 OASIS 2.2 CS01 코어 스키마 검증을 통과합니다.
-- [XLIFF 2.2 복수형](sample-2.2.xlf)은 복수형 변형의 표시와 편집을 테스트합니다. 2.2 명세에서 허용하는 `<segment>`의 `pgs:case`가 배포된 CS01 코어 스키마에서 거부되는 [OASIS의 알려진 문제](https://github.com/oasis-tcs/xliff-xliff/issues/6)가 있습니다.
-- [QA 샘플](sample-qa.xlf)로 미번역, 태그·플레이스홀더 누락 및 중복 검사를 확인할 수 있습니다. 이 샘플은 1.2 strict 스키마를 통과하며, 원문과 번역문 간 차이는 앱의 QA 동작을 검증하기 위해 넣었습니다.
+- [XLIFF 1.2](samples/sample-1.2.xlf)와 [XLIFF 2.0](samples/sample-2.0.xlf)으로 인라인 태그, 빈 Target, 메모와 번역 상태, 편집 및 다운로드를 확인할 수 있습니다.
+- [문장 경계가 있는 1.2](samples/sample-1.2-segmented.xlf)로 3행과 1행 사이의 전환을 확인할 수 있습니다.
+- [XLIFF 2.1](samples/sample-2.1.xlf)로 Target 편집 및 다운로드 후 버전, 인라인 태그와 속성, 메타데이터 모듈의 보존을 확인할 수 있습니다.
+- [XLIFF 2.2 코어](samples/sample-2.2-core.xlf)로 공통 메모와 행별 메모, 인라인 태그, 빈 Target을 확인할 수 있습니다. 이 샘플은 OASIS 2.2 CS01 코어 스키마 검증을 통과합니다.
+- [XLIFF 2.2 복수형](samples/sample-2.2.xlf)은 복수형 변형의 표시와 편집을 테스트합니다. 2.2 명세에서 허용하는 `<segment>`의 `pgs:case`가 배포된 CS01 코어 스키마에서 거부되는 [OASIS의 알려진 문제](https://github.com/oasis-tcs/xliff-xliff/issues/6)가 있습니다.
+- [QA 샘플](samples/sample-qa.xlf)로 미번역, 태그·플레이스홀더 누락 및 중복 검사를 확인할 수 있습니다. 이 샘플은 1.2 strict 스키마를 통과하며, 원문과 번역문 간 차이는 앱의 QA 동작을 검증하기 위해 넣었습니다.
