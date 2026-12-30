@@ -14,13 +14,19 @@
         <img class="brand-mark" src="./xliff-peek-lavender.png" width="32" height="32" alt="" />
         <span>XLIFF Peek</span>
       </a>
+      <div class="ui-languages" role="group" aria-label="Language / 언어">
+        <button type="button" lang="ko" data-locale="ko" aria-pressed="true">한국어</button>
+        <button type="button" lang="en" data-locale="en" aria-pressed="false">English</button>
+      </div>
     </header>
     <main class="help-content">
       <h1>번역 상태</h1>
-      <p>드롭다운에서 선택한 상태는 <strong>저장 및 다운로드</strong>로 받는 XLIFF 사본에 기록됩니다. 화면에는 한국어 이름을 표시하고 파일에는 OASIS 명세의 영문 코드를 저장합니다.</p>
+      <p><span data-copy="ko">드롭다운에서 선택한 상태는 <strong>저장 및 다운로드</strong>로 받는 XLIFF 사본에 기록됩니다. 화면에는 한국어 이름을 표시하고 파일에는 OASIS 명세의 영문 코드를 저장합니다.</span>
+          <span data-copy="en">Choose a state from the menu. <strong>Save and download</strong> writes it to your XLIFF copy using the standard OASIS code.</span></p>
 
       <h2>XLIFF 1.2</h2>
-      <p><code>&lt;target state="translated"&gt;</code>처럼 Target에 저장됩니다. 문장별 보기에서는 같은 <code>&lt;trans-unit&gt;</code>에 속한 행이 상태를 공유합니다. <strong>미지정</strong>을 선택하면 상태 속성을 제거합니다. 파일에 기존 사용자 정의 상태가 있으면 현재 값으로 표시합니다.</p>
+      <p><span data-copy="ko"><code>&lt;target state="translated"&gt;</code>처럼 Target에 저장됩니다. 문장별 보기에서는 같은 <code>&lt;trans-unit&gt;</code>에 속한 행이 상태를 공유합니다. <strong>미지정</strong>을 선택하면 상태 속성을 제거합니다. 파일에 기존 사용자 정의 상태가 있으면 현재 값으로 표시합니다.</span>
+          <span data-copy="en">The state is stored on the target, as in <code>&lt;target state="translated"&gt;</code>. In sentence view, rows in the same <code>&lt;trans-unit&gt;</code> share a state. Choosing <strong>Unspecified</strong> removes the state attribute. Existing custom states appear as the current value.</span></p>
       <table class="help-status-table" aria-label="XLIFF 1.2 번역 상태">
         <thead><tr><th scope="col">표시 이름</th><th scope="col">XLIFF 코드</th></tr></thead>
         <tbody>
@@ -39,7 +45,8 @@
       <p><a href="https://docs.oasis-open.org/xliff/v1.2/os/xliff-core.html">OASIS XLIFF 1.2 명세</a></p>
 
       <h2>XLIFF 2.0, 2.1 및 2.2</h2>
-      <p><code>&lt;segment state="reviewed"&gt;</code>처럼 각 세그먼트에 저장됩니다. 파일에서 상태가 생략되어 있으면 기본값인 <strong>초기</strong>로 표시됩니다.</p>
+      <p><span data-copy="ko"><code>&lt;segment state="reviewed"&gt;</code>처럼 각 세그먼트에 저장됩니다. 파일에서 상태가 생략되어 있으면 기본값인 <strong>초기</strong>로 표시됩니다.</span>
+          <span data-copy="en">Each segment stores its own state, as in <code>&lt;segment state="reviewed"&gt;</code>. If omitted, the state defaults to <strong>Initial</strong>.</span></p>
       <table class="help-status-table" aria-label="XLIFF 2.0, 2.1 및 2.2 번역 상태">
         <thead><tr><th scope="col">표시 이름</th><th scope="col">XLIFF 코드</th></tr></thead>
         <tbody>
@@ -52,10 +59,12 @@
       <p><a href="https://docs.oasis-open.org/xliff/xliff-core/v2.0/os/xliff-core-v2.0-os.html">OASIS XLIFF 2.0 명세</a></p>
 
       <h2>상태 드롭다운과 행 필터</h2>
-      <p><strong>수정됨</strong>은 현재 탭에서 Target 내용이 달라진 행을 보여줍니다. <strong>검토 필요</strong>에는 번역 검토 필요 상태인 행과 태그·플레이스홀더 검사에서 경고가 나온 행이 모두 표시됩니다. 두 조건에 모두 해당하는 행은 한 건으로 집계됩니다. 번역문을 편집해도 드롭다운의 번역 상태는 자동으로 바뀌지 않습니다.</p>
+      <p><span data-copy="ko"><strong>수정됨</strong>은 현재 탭에서 Target 내용이 달라진 행을 보여줍니다. <strong>검토 필요</strong>에는 번역 검토 필요 상태인 행과 태그·플레이스홀더 검사에서 경고가 나온 행이 모두 표시됩니다. 두 조건에 모두 해당하는 행은 한 건으로 집계됩니다. 번역문을 편집해도 드롭다운의 번역 상태는 자동으로 바뀌지 않습니다.</span>
+          <span data-copy="en"><strong>Modified</strong> shows rows whose target text changed in this tab. <strong>Needs review</strong> includes rows marked for translation review and rows with tag or placeholder warnings. Rows meeting both criteria count once. Editing a target leaves its translation state unchanged.</span></p>
     </main>
     <footer>
       <a href="https://github.com/soogwon/xliff-peek" target="_blank" rel="noopener">© 2026 XLIFF Peek</a>
     </footer>
+    <script src="./i18n.js"></script>
   </body>
 </html>

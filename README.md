@@ -10,6 +10,8 @@ XLIFF 1.2, 2.0, 2.1, 2.2의 원문과 번역문을 나란히 보고, Target을 �
 
 [XLIFF Peek](https://soogwon.github.io/xliff-peek/)에 접속하거나 브라우저에서 로컬 [index.html](index.html)을 여세요. 그런 다음 `.xlf` 또는 `.xliff` 파일을 선택하거나 드래그하세요. 별도 설치나 빌드가 필요 없으며, 파일은 브라우저 탭에서 처리됩니다.
 
+상단의 **한국어 / English** 버튼으로 화면 언어를 바꿀 수 있습니다. 선택은 브라우저에 저장되며, 파일의 Target 언어와 편집 내용은 그대로 유지됩니다.
+
 상단 오른쪽의 버전 목록을 누르면 [버전별 차이와 세그먼트 비교표](version-help.html)가 새 탭에서 열립니다.
 
 ### 이용 안내
@@ -67,6 +69,8 @@ XLIFF Peek is a free browser tool for comparing source and target text side by s
 
 [Open XLIFF Peek](https://soogwon.github.io/xliff-peek/) or open `index.html` locally in a browser. Select a `.xlf` or `.xliff` file or drop it onto the page. Files stay in your browser tab. No installation or build is required.
 
+Use **한국어 / English** in the header to switch the interface language. Your browser remembers the selection. Switching languages preserves your edits and the file’s target language.
+
 Click the version list in the upper right to open the [version and segmentation comparison](version-help.html) in a new tab.
 
 ### Usage notice
@@ -85,13 +89,13 @@ XLIFF Peek is free to use. Keep the original and check the downloaded copy befor
 - The editor flags missing, extra, or duplicate inline tags and supported placeholders such as `{count}` and `%1$s`.
 - Select a target language or enter one manually. The editor saves it as `target-language` in 1.2 and `trgLang` in 2.x.
 
-**Edits are temporary and stay in this tab.** Click **저장 및 다운로드 (Save and download)** before closing or reloading the page.
+**Edits are temporary and stay in this tab.** Click **Save and download** before closing or reloading the page.
 
 ### Translation states and bulk actions
 
-Use each row’s **번역 상태 (Translation state)** menu to set the state saved on `<target>` in 1.2 or `<segment>` in 2.x. In 1.2, when sentence splitting is on, rows in the same `<trans-unit>` share a state. See the [translation state guide](translation-state-help.html) for how state codes differ from the review filter.
+Use each row’s **Translation state** menu to set the state saved on `<target>` in 1.2 or `<segment>` in 2.x. In 1.2, when sentence splitting is on, rows in the same `<trans-unit>` share a state. See the [translation state guide](translation-state-help.html) for how state codes differ from the review filter.
 
-- **Copy all source text** overwrites existing targets. In 1.2, only units whose content changes are reset to `needs-translation` and lose their approval.
+- **Copy all sources** overwrites existing targets. In 1.2, only units whose content changes are reset to `needs-translation` and lose their approval.
 - **Mark all as translated** sets the entire file to `translated`.
 - **Approve all** sets `signed-off` and `approved="yes"` in 1.2 and `final` in 2.0, 2.1, and 2.2.
 

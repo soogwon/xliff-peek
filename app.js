@@ -73,8 +73,8 @@ targetLanguageInput.addEventListener('input', () => targetLanguageInput.setCusto
 function copyAllSegments() {
   if (!currentFile) return;
   const isV12 = currentFile.version.startsWith('1.');
-  const statusNotice = isV12 ? ' 내용이 바뀐 번역 단위는 번역 필요로 설정하고 기존 승인을 해제합니다.' : '';
-  if (!window.confirm(`전체 ${segments.length}개 세그먼트의 Source를 Target에 복사할까요? 기존 번역을 덮어씁니다.${statusNotice}`)) return;
+  const statusNotice = isV12 ? uiText(' 내용이 바뀐 번역 단위는 번역 필요로 설정하고 기존 승인을 해제합니다.') : '';
+  if (!window.confirm(uiText(`전체 ${segments.length}개 세그먼트의 Source를 Target에 복사할까요? 기존 번역을 덮어씁니다.${statusNotice}`, `Copy source text to all ${segments.length} targets? This overwrites existing translations.${statusNotice}`))) return;
   for (const segment of segments) {
     if (!copySegment(segment) || !isV12) continue;
     const unit = segment.parent || segment.sourceElement.parentElement;
@@ -90,10 +90,10 @@ function setAllTranslationStates(approve) {
   const parents = new Set(segments.map((segment) => segment.parent || segment.sourceElement?.parentElement)
     .filter((parent) => parent && (isV12 ? directChild(parent, 'source') : parent.localName === 'segment')));
   if (!parents.size) return;
-  const scope = isV12 ? '번역 단위' : '세그먼트';
+  const scope = isV12 ? uiText('번역 단위') : uiText('세그먼트');
   const state = approve ? (isV12 ? 'signed-off' : 'final') : 'translated';
-  const label = (isV12 ? statesV12 : statesV20)[state];
-  if (!window.confirm(`파일의 ${parents.size}개 ${scope} 상태를 모두 ${label}(으)로 바꿀까요? 빈 번역문도 상태 변경 대상입니다.`)) return;
+  const label = uiText((isV12 ? statesV12 : statesV20)[state]);
+  if (!window.confirm(uiText(`파일의 ${parents.size}개 ${scope} 상태를 모두 ${label}(으)로 바꿀까요? 빈 번역문도 상태 변경 대상입니다.`, `Set all ${parents.size} ${scope} to “${label}”? This includes empty targets.`))) return;
   for (const parent of parents) {
     const stateElement = isV12 ? ensureTarget(parent) : parent;
     stateElement.setAttribute('state', state);
@@ -155,11 +155,17 @@ dropZone.addEventListener('drop', (event) => {
   if (file) loadFile(file);
 });
 
+function updateSentenceHint() {
+  viewerSentenceHint.textContent = viewerSentenceView.disabled
+    ? uiText('이 버전은 파일에 정의된 세그먼트대로 표시합니다.')
+    : uiText('1.2 파일에 기록된 세그먼트 경계를 사용합니다.');
+}
+
 async function loadFile(file) {
-  errorMessage.textContent = '';
+  showError();
 
   if (!/\.(xlf|xliff)$/i.test(file.name)) {
-    showError('XLIFF 파일(.xlf, .xliff)을 선택해주세요.');
+    showError(() => uiText('XLIFF 파일(.xlf, .xliff)을 선택해주세요.'));
     return;
   }
 
@@ -171,9 +177,7 @@ async function loadFile(file) {
     currentFile = { xml: parsed.xml, name: file.name, version: parsed.version, size: file.size, originalTargets: new WeakMap() };
     viewerSentenceView.checked = sentenceView.checked;
     viewerSentenceView.disabled = !parsed.version.startsWith('1.');
-    viewerSentenceHint.textContent = viewerSentenceView.disabled
-      ? '이 버전은 파일에 정의된 세그먼트대로 표시합니다.'
-      : '1.2 파일에 기록된 세그먼트 경계를 사용합니다.';
+    updateSentenceHint();
 
     document.querySelector('#fileName').textContent = file.name;
     targetLanguageInput.setCustomValidity('');
@@ -187,26 +191,26 @@ async function loadFile(file) {
     viewer.classList.remove('hidden');
     renderSegments();
   } catch (error) {
-    showError(error.message || '파일을 읽는 중 오류가 발생했습니다.');
+    showError(error.localizedMessage || (() => error.message || uiText('파일을 읽는 중 오류가 발생했습니다.')));
   }
 }
 
 function parseXliff(xmlText, splitV12) {
   const xml = new DOMParser().parseFromString(xmlText, 'application/xml');
   const parserError = xml.querySelector('parsererror');
-  if (parserError) throw new Error('올바른 XML 형식이 아닙니다. 파일 내용을 확인해주세요.');
+  if (parserError) throw new FileMessage(() => uiText('올바른 XML 형식이 아닙니다. 파일 내용을 확인해주세요.'));
 
   const root = xml.documentElement;
-  if (root.localName !== 'xliff') throw new Error('XLIFF 문서가 아닙니다. <xliff> 루트 요소를 찾을 수 없습니다.');
+  if (root.localName !== 'xliff') throw new FileMessage(() => uiText('XLIFF 문서가 아닙니다. <xliff> 루트 요소를 찾을 수 없습니다.'));
 
   const version = root.getAttribute('version') || '';
   let result;
 
   if (version.startsWith('1.')) result = parseV12(xml, splitV12);
   else if (version.startsWith('2.')) result = parseV20(xml);
-  else throw new Error(`지원하지 않는 XLIFF 버전입니다: ${version || '알 수 없음'}`);
+  else throw new FileMessage(() => uiText(`지원하지 않는 XLIFF 버전입니다: ${version || uiText('알 수 없음')}`, `Unsupported XLIFF version: ${version || uiText('알 수 없음')}`));
 
-  if (!result.segments.length) throw new Error('파일에서 번역 세그먼트를 찾지 못했습니다.');
+  if (!result.segments.length) throw new FileMessage(() => uiText('파일에서 번역 세그먼트를 찾지 못했습니다.'));
   return { xml, version, ...result };
 }
 
@@ -380,7 +384,7 @@ function translationStatus(segment) {
     directChild(parent, 'target')?.getAttribute('state') === 'needs-review-translation';
   const plainText = (parts) => parts.map((part) => part.text || '').join('');
   const variant = messageVariant(segment);
-  const warnings = variant && !variant.valid ? ['메시지 변형 조건 확인 필요'] : [];
+  const warnings = variant && !variant.valid ? [uiText('메시지 변형 조건 확인 필요')] : [];
   if (!plainText(segment.targetParts).trim() && !segment.targetParts.some((part) => part.number)) {
     return { missing: true, reviewByState, warnings, variant };
   }
@@ -402,15 +406,15 @@ function translationStatus(segment) {
   };
   const tags = (parts) => parts.filter((part) => part.number).map((part) => `${part.number}:${part.edge}`);
   for (const [label, source, target] of [
-    ['인라인 태그', tags(segment.sourceParts), tags(segment.targetParts)],
-    ['플레이스홀더', placeholders(segment.sourceParts), placeholders(segment.targetParts)],
+    [uiText('인라인 태그'), tags(segment.sourceParts), tags(segment.targetParts)],
+    [uiText('플레이스홀더'), placeholders(segment.sourceParts), placeholders(segment.targetParts)],
   ]) {
     const remaining = new Map();
     for (const token of source) remaining.set(token, (remaining.get(token) || 0) + 1);
     for (const token of target) remaining.set(token, (remaining.get(token) || 0) - 1);
     const missing = [...remaining.values()].some((count) => count > 0);
     const extra = [...remaining.values()].some((count) => count < 0);
-    if (missing || extra) warnings.push(`${label} ${missing && extra ? '누락 및 추가·중복' : missing ? '누락' : '추가·중복'}`);
+    if (missing || extra) warnings.push(`${label} ${missing && extra ? uiText('누락 및 추가·중복') : missing ? uiText('누락') : uiText('추가·중복')}`);
   }
   return { missing: false, reviewByState, warnings, variant };
 }
@@ -452,7 +456,7 @@ function renderSegments(focusSegment, focusMode = 'actions') {
   pageIndex = Math.min(Math.max(pageIndex, 0), Math.max(pageCount - 1, 0));
   const start = pageIndex * pageSize;
   const end = Math.min(start + pageSize, filtered.length);
-  pageInfo.textContent = pageCount ? `${pageIndex + 1} / ${pageCount} 페이지 · ${start + 1}–${end}` : '0 / 0 페이지';
+  pageInfo.textContent = pageCount ? uiText(`${pageIndex + 1} / ${pageCount} 페이지 · ${start + 1}–${end}`, `Page ${pageIndex + 1} of ${pageCount} · ${start + 1}–${end}`) : uiText('0 / 0 페이지');
   previousPage.disabled = pageIndex === 0;
   nextPage.disabled = pageIndex + 1 >= pageCount;
   let focusButton;
@@ -469,23 +473,23 @@ function renderSegments(focusSegment, focusMode = 'actions') {
     const copyId = document.createElement('button');
     copyId.type = 'button';
     copyId.textContent = segment.id;
-    copyId.title = `클릭하여 ID 복사: ${segment.id}`;
-    copyId.setAttribute('aria-label', `ID 복사: ${segment.id}`);
+    copyId.title = uiText(`클릭하여 ID 복사: ${segment.id}`, `Click to copy ID: ${segment.id}`);
+    copyId.setAttribute('aria-label', uiText(`ID 복사: ${segment.id}`, `Copy ID: ${segment.id}`));
     copyId.addEventListener('click', () => copySegmentId(segment.id, copyId));
     id.append(copyId);
     if (variant) {
       const label = document.createElement('span');
       label.className = 'segment-variant';
-      label.textContent = `변형: ${variant.variant || '미지정'}`;
-      if (variant.selector) label.title = `선택 조건: ${variant.selector}`;
+      label.textContent = uiText(`변형: ${variant.variant || uiText('미지정')}`, `Variant: ${variant.variant || uiText('미지정')}`);
+      if (variant.selector) label.title = uiText(`선택 조건: ${variant.selector}`, `Selector: ${variant.selector}`);
       id.append(label);
     }
     const source = createContentCell('segment-source', segment.source, segment.sourceParts, '—', column === 'source' ? query : '');
-    const target = createContentCell(`segment-target${segment.target ? '' : ' missing'}`, segment.target, segment.targetParts, '번역 없음', column === 'target' ? query : '');
+    const target = createContentCell(`segment-target${segment.target ? '' : ' missing'}`, segment.target, segment.targetParts, uiText('번역 없음'), column === 'target' ? query : '');
     target.tabIndex = 0;
     target.setAttribute('role', 'button');
-    target.setAttribute('aria-label', `${segment.id} Target 편집: ${target.textContent}`);
-    target.title = '클릭하여 Target 편집';
+    target.setAttribute('aria-label', uiText(`${segment.id} Target 편집: ${target.textContent}`, `Edit target for ${segment.id}: ${target.textContent}`));
+    target.title = uiText('클릭하여 Target 편집');
     target.addEventListener('click', () => editTarget(segment, target));
     target.addEventListener('keydown', (event) => {
       if (event.target !== target || (event.key !== 'Enter' && event.key !== ' ')) return;
@@ -502,12 +506,12 @@ function renderSegments(focusSegment, focusMode = 'actions') {
     const trigger = document.createElement('summary');
     trigger.className = 'action-trigger';
     trigger.textContent = '…';
-    trigger.setAttribute('aria-label', `${segment.id} 작업 메뉴`);
+    trigger.setAttribute('aria-label', uiText(`${segment.id} 작업 메뉴`, `Actions for ${segment.id}`));
     const copy = document.createElement('button');
     copy.type = 'button';
     copy.className = 'copy-source-button';
-    copy.textContent = '소스 복사하기';
-    copy.setAttribute('aria-label', `${segment.id} Target에 소스 복사하기`);
+    copy.textContent = uiText('소스 복사하기');
+    copy.setAttribute('aria-label', uiText(`${segment.id} Target에 소스 복사하기`, `Copy source to target for ${segment.id}`));
     copy.addEventListener('click', () => {
       copySegment(segment);
       renderSegments(segment);
@@ -538,20 +542,20 @@ function renderSegments(focusSegment, focusMode = 'actions') {
     if (modified) {
       const badge = document.createElement('span');
       badge.className = 'segment-modified';
-      badge.textContent = '수정됨';
+      badge.textContent = uiText('수정됨');
       actions.append(badge);
     }
     if (warnings.length) {
       const warning = document.createElement('div');
       warning.className = 'segment-warning';
-      warning.textContent = `검사: ${warnings.join(' · ')}`;
+      warning.textContent = uiText(`검사: ${warnings.join(' · ')}`, `Checks: ${warnings.join(' · ')}`);
       warning.title = warning.textContent;
       actions.append(warning);
     }
     if (reviewByState) {
       const badge = document.createElement('div');
       badge.className = 'segment-state-review';
-      badge.textContent = '상태: 번역 검토 필요';
+      badge.textContent = uiText('상태: 번역 검토 필요');
       actions.append(badge);
     }
     row.append(id, source, target, stateCell, actions);
@@ -570,7 +574,7 @@ function renderSegments(focusSegment, focusMode = 'actions') {
 }
 
 async function copySegmentId(id, button) {
-  let message = 'ID를 복사했습니다.';
+  let message = uiText('ID를 복사했습니다.');
   try {
     await navigator.clipboard.writeText(id);
   } catch {
@@ -581,9 +585,9 @@ async function copySegmentId(id, button) {
     document.body.append(field);
     try {
       field.select();
-      if (!document.execCommand('copy')) message = 'ID를 복사하지 못했습니다.';
+      if (!document.execCommand('copy')) message = uiText('ID를 복사하지 못했습니다.');
     } catch {
-      message = 'ID를 복사하지 못했습니다.';
+      message = uiText('ID를 복사하지 못했습니다.');
     } finally {
       field.remove();
       button.focus({ preventScroll: true });
@@ -605,13 +609,14 @@ function createTranslationStateCell(segment) {
   }
 
   const select = document.createElement('select');
-  select.setAttribute('aria-label', `${segment.id} 번역 상태`);
+  select.setAttribute('aria-label', uiText(`${segment.id} 번역 상태`, `Translation state for ${segment.id}`));
   if (isV12 && segment.sourceElement?.localName === 'mrk') {
-    select.title = '같은 번역 단위의 모든 문장에 적용됩니다.';
+    select.title = uiText('같은 번역 단위의 모든 문장에 적용됩니다.');
   }
   const stateElement = isV12 ? directChild(parent, 'target') : parent;
   const value = stateElement?.getAttribute('state') || (isV12 ? '' : 'initial');
-  const choices = new Map(Object.entries(isV12 ? statesV12 : statesV20));
+  const choices = new Map(Object.entries(isV12 ? statesV12 : statesV20)
+    .map(([code, label]) => [code, uiText(label)]));
   if (!choices.has(value)) choices.set(value, value);
   for (const [state, label] of choices) {
     const option = document.createElement('option');
@@ -641,16 +646,16 @@ function createNoteForm(segment, refreshMetadata) {
   const form = document.createElement('form');
   form.className = 'segment-note-form';
   const label = document.createElement('label');
-  label.textContent = '메모 추가';
+  label.textContent = uiText('메모 추가');
   const input = document.createElement('textarea');
   input.rows = 2;
   input.required = true;
-  input.placeholder = segmentId ? '이 행에 표시됩니다.' : '같은 번역 단위의 행에 표시됩니다.';
+  input.placeholder = segmentId ? uiText('이 행에 표시됩니다.') : uiText('같은 번역 단위의 행에 표시됩니다.');
   label.append(input);
   const add = document.createElement('button');
   add.className = 'outline-button save-button';
   add.type = 'submit';
-  add.textContent = '메모 추가';
+  add.textContent = uiText('메모 추가');
   const feedback = document.createElement('span');
   feedback.setAttribute('role', 'status');
   form.append(label, add, feedback);
@@ -662,14 +667,14 @@ function createNoteForm(segment, refreshMetadata) {
     event.preventDefault();
     const text = input.value.trim();
     if (!text) {
-      input.setCustomValidity('메모 내용을 입력하세요.');
+      input.setCustomValidity(uiText('메모 내용을 입력하세요.'));
       input.reportValidity();
       return;
     }
     appendUnitNote(unit, isV12, text, segmentId);
     form.reset();
     refreshMetadata();
-    feedback.textContent = '메모를 추가했습니다.';
+    feedback.textContent = uiText('메모를 추가했습니다.');
     input.focus();
   });
   return form;
@@ -727,12 +732,12 @@ function segmentMetadataPanel(segment, refreshMetadata) {
     const state = target?.getAttribute('state') || marker?.getAttribute('state');
     const qualifier = marker?.getAttribute('state-qualifier') || target?.getAttribute('state-qualifier');
     if (state) details.push(state);
-    if (qualifier) details.push(`세부 상태: ${qualifier}`);
+    if (qualifier) details.push(uiText(`세부 상태: ${qualifier}`, `State qualifier: ${qualifier}`));
   } else {
     const state = parent?.getAttribute('state');
     const subState = parent?.getAttribute('subState');
     if (state) details.push(state);
-    if (subState) details.push(`세부 상태: ${subState}`);
+    if (subState) details.push(uiText(`세부 상태: ${subState}`, `Substate: ${subState}`));
   }
 
   const notes = [];
@@ -756,9 +761,9 @@ function segmentMetadataPanel(segment, refreshMetadata) {
   info.className = 'segment-metadata';
   const variant = messageVariant(segment);
   for (const [title, values] of [
-    ['번역 상태', details.length ? details : ['파일에 기록된 상태 없음']],
-    ...(variant ? [['메시지 변형', [`선택 조건: ${variant.selector || '미지정'}`, `값: ${variant.variant || '미지정'}`]]] : []),
-    ['메모', notes.length ? notes : ['파일에 기록된 메모 없음']],
+    [uiText('번역 상태'), details.length ? details : [uiText('파일에 기록된 상태 없음')]],
+    ...(variant ? [[uiText('메시지 변형'), [uiText(`선택 조건: ${variant.selector || uiText('미지정')}`, `Selector: ${variant.selector || uiText('미지정')}`), uiText(`값: ${variant.variant || uiText('미지정')}`, `Value: ${variant.variant || uiText('미지정')}`)]]] : []),
+    [uiText('메모'), notes.length ? notes : [uiText('파일에 기록된 메모 없음')]],
   ]) {
     const term = document.createElement('dt');
     term.textContent = title;
@@ -774,10 +779,10 @@ function segmentMetadataPanel(segment, refreshMetadata) {
         const remove = document.createElement('button');
         remove.type = 'button';
         remove.className = 'segment-note-delete';
-        remove.textContent = '삭제';
-        remove.setAttribute('aria-label', `메모 삭제: ${value.text}`);
+        remove.textContent = uiText('삭제');
+        remove.setAttribute('aria-label', uiText(`메모 삭제: ${value.text}`, `Delete note: ${value.text}`));
         remove.addEventListener('click', () => {
-          if (!window.confirm('이 메모를 삭제할까요?')) return;
+          if (!window.confirm(uiText('이 메모를 삭제할까요?'))) return;
           const container = value.node.parentElement;
           value.node.remove();
           if (container.localName === 'notes' && !container.childElementCount) container.remove();
@@ -795,7 +800,7 @@ function setSearchButton(activeButton) {
   if (!activeButton) searchInput.value = '';
   activeSearchButton = activeButton;
   columnFilter.classList.toggle('hidden', !activeButton);
-  const label = activeButton?.getAttribute('aria-label') || '세그먼트 검색';
+  const label = activeButton?.getAttribute('aria-label') || uiText('세그먼트 검색');
   searchInput.placeholder = label;
   searchInput.setAttribute('aria-label', label);
   for (const button of searchButtons) {
@@ -907,7 +912,6 @@ function editTarget(segment, cell) {
   let tagNumber = 0;
   const form = document.createElement('form');
   form.className = 'target-editor';
-  form.setAttribute('aria-label', `${segment.id} Target 편집`);
   function addToken(label, node, edge) {
     const token = `${prefix}${label}⟧`;
     tokens.set(token, { node, edge });
@@ -936,10 +940,8 @@ function editTarget(segment, cell) {
   input.rows = 4;
   input.value = content.join('');
   const initialValue = input.value;
-  input.setAttribute('aria-label', '전체 번역문');
   if (tokens.size) {
     const hint = document.createElement('small');
-    hint.textContent = '번호 태그는 옮길 수 있습니다. 표식을 빠뜨리거나 중복하지 말고 시작·끝 태그의 짝을 맞추세요.';
     form.append(hint);
   }
   form.append(input);
@@ -976,12 +978,10 @@ function editTarget(segment, cell) {
   actions.className = 'editor-actions';
   const cancelButton = document.createElement('button');
   cancelButton.type = 'button';
-  cancelButton.textContent = '취소';
   cancelButton.className = 'outline-button save-button';
   cancelButton.addEventListener('click', cancel);
   const applyButton = document.createElement('button');
   applyButton.type = 'submit';
-  applyButton.textContent = '적용';
   applyButton.className = 'outline-button save-button';
   actions.append(cancelButton, applyButton);
   form.append(actions);
@@ -999,7 +999,16 @@ function editTarget(segment, cell) {
     commit();
     renderSegments(segment, 'next');
   });
-  targetEdits.set(segment, { form, validate, commit });
+  function refreshLabels() {
+    form.setAttribute('aria-label', uiText(`${segment.id} Target 편집`, `Edit target for ${segment.id}`));
+    input.setAttribute('aria-label', uiText('전체 번역문'));
+    if (tokens.size) form.querySelector('small').textContent = uiText('번호 태그는 옮길 수 있습니다. 표식을 빠뜨리거나 중복하지 말고 시작·끝 태그의 짝을 맞추세요.');
+    cancelButton.textContent = uiText('취소');
+    applyButton.textContent = uiText('적용');
+    if (input.validity.customError) validate(false);
+  }
+  refreshLabels();
+  targetEdits.set(segment, { form, validate, commit, refreshLabels });
   mountTargetEditor(cell, form);
   input.focus();
 }
@@ -1010,14 +1019,14 @@ function validateTagOrder(parts, tokens) {
   for (let index = 1; index < parts.length; index += 2) {
     const token = parts[index];
     const tag = tokens.get(token);
-    if (!tag || seen.has(token)) return '번호 태그가 추가되었거나 중복되었습니다.';
+    if (!tag || seen.has(token)) return uiText('번호 태그가 추가되었거나 중복되었습니다.');
     seen.add(token);
   }
-  if (seen.size !== tokens.size) return '누락된 번호 태그를 복원한 뒤 적용하세요.';
+  if (seen.size !== tokens.size) return uiText('누락된 번호 태그를 복원한 뒤 적용하세요.');
   for (let index = 1; index < parts.length; index += 2) {
     const { node, edge } = tokens.get(parts[index]);
     if (edge === 'start') open.push(node);
-    if (edge === 'end' && open.pop() !== node) return '시작·끝 태그의 짝과 중첩을 확인하세요.';
+    if (edge === 'end' && open.pop() !== node) return uiText('시작·끝 태그의 짝과 중첩을 확인하세요.');
   }
   return '';
 }
@@ -1094,7 +1103,7 @@ function getFileLanguages() {
   const targetValues = new Set(elements.map((element) => element.getAttribute(targetAttr) || ''));
   const summarize = (attr) => {
     const values = new Set(elements.map((element) => element.getAttribute(attr) || ''));
-    return values.size > 1 ? '여러 언어' : ([...values][0] || '');
+    return values.size > 1 ? uiText('여러 언어') : ([...values][0] || '');
   };
   return {
     elements, targetAttr, mixedTargets: targetValues.size > 1,
@@ -1121,7 +1130,7 @@ function applyTargetLanguage() {
   } catch {
     target = undefined;
   }
-  targetLanguageInput.setCustomValidity(target ? '' : '올바른 언어 코드를 입력하세요. 예: ko-KR, fr-CA, zh-Hant');
+  targetLanguageInput.setCustomValidity(target ? '' : uiText('올바른 언어 코드를 입력하세요. 예: ko-KR, fr-CA, zh-Hant'));
   if (!targetLanguageInput.reportValidity()) return false;
 
   for (const element of elements) {
@@ -1158,7 +1167,7 @@ function createContentCell(className, raw, parts, fallback, query) {
     badge.className = 'tag-badge';
     badge.textContent = part.edge === 'end' ? `‹${part.number}` :
       part.edge === 'start' ? `${part.number}›` : String(part.number);
-    badge.setAttribute('aria-label', `태그 ${part.number}${part.edge === 'end' ? ' 끝' : part.edge === 'start' ? ' 시작' : ''}`);
+    badge.setAttribute('aria-label', uiText(`태그 ${part.number}${part.edge === 'end' ? ' 끝' : part.edge === 'start' ? ' 시작' : ''}`, `Tag ${part.number}${part.edge === 'end' ? ' end' : part.edge === 'start' ? ' start' : ''}`));
     cell.append(badge);
   }
   return cell;
@@ -1190,15 +1199,48 @@ function resetViewer() {
   viewer.classList.add('hidden');
   uploadView.classList.remove('hidden');
   fileInput.value = '';
-  errorMessage.textContent = '';
+  showError();
   segments = [];
   currentFile = undefined;
   targetEdits.clear();
 }
 
-function showError(message) {
-  errorMessage.textContent = message;
+class FileMessage extends Error {
+  constructor(localizedMessage) {
+    super(localizedMessage());
+    this.localizedMessage = localizedMessage;
+  }
 }
+
+let currentError;
+function showError(message) {
+  currentError = message;
+  errorMessage.textContent = message ? message() : '';
+}
+
+document.addEventListener('localechange', () => {
+  if (currentError) showError(currentError);
+  if (!currentFile) return;
+  updateSentenceHint();
+  updateFileMeta();
+  setSearchButton(activeSearchButton);
+  if (targetLanguageInput.validity.customError) {
+    targetLanguageInput.setCustomValidity(uiText('올바른 언어 코드를 입력하세요. 예: ko-KR, fr-CA, zh-Hant'));
+  }
+  for (const edit of targetEdits.values()) edit.refreshLabels();
+
+  // Rendering replaces row menus. Keep unsaved notes in the same visible rows.
+  const drafts = Array.from(segmentList.querySelectorAll('details'), menu => ({
+    open: menu.open,
+    text: menu.querySelector('textarea')?.value,
+  }));
+  renderSegments();
+  segmentList.querySelectorAll('details').forEach((menu, index) => {
+    const draft = drafts[index];
+    if (draft?.text) menu.querySelector('textarea').value = draft.text;
+    if (draft?.open) menu.open = true;
+  });
+});
 
 function formatBytes(bytes) {
   if (bytes < 1024) return `${bytes} B`;

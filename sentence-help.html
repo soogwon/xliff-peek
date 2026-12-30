@@ -14,23 +14,34 @@
         <img class="brand-mark" src="./xliff-peek-lavender.png" width="32" height="32" alt="" />
         <span>XLIFF Peek</span>
       </a>
+      <div class="ui-languages" role="group" aria-label="Language / 언어">
+        <button type="button" lang="ko" data-locale="ko" aria-pressed="true">한국어</button>
+        <button type="button" lang="en" data-locale="en" aria-pressed="false">English</button>
+      </div>
     </header>
     <main class="help-content">
       <h1>문장을 나누어 표시</h1>
-      <p>XLIFF 1.2 파일의 기존 세그먼트 경계를 표에서 어떻게 보여줄지 정하는 옵션입니다.</p>
+      <p><span data-copy="ko">XLIFF 1.2 파일의 기존 세그먼트 경계를 표에서 어떻게 보여줄지 정하는 옵션입니다.</span>
+          <span data-copy="en">This option controls how the table displays existing segment boundaries in XLIFF 1.2 files.</span></p>
       <h2>XLIFF 1.2</h2>
       <ul>
-        <li><strong>켜짐 (기본값)</strong> · <code>&lt;seg-source&gt;</code>에 기록된 경계별로 행을 표시하고, 같은 <code>mid</code> 값을 가진 Source와 Target을 연결합니다.</li>
-        <li><strong>꺼짐</strong> · <code>&lt;trans-unit&gt;</code> 하나를 한 행으로 표시합니다.</li>
+        <li><span data-copy="ko"><strong>켜짐 (기본값)</strong> · <code>&lt;seg-source&gt;</code>에 기록된 경계별로 행을 표시하고, 같은 <code>mid</code> 값을 가진 Source와 Target을 연결합니다.</span>
+          <span data-copy="en"><strong>On (default)</strong> · Show one row per boundary in <code>&lt;seg-source&gt;</code>. Match source and target segments by their <code>mid</code> values.</span></li>
+        <li><span data-copy="ko"><strong>꺼짐</strong> · <code>&lt;trans-unit&gt;</code> 하나를 한 행으로 표시합니다.</span>
+          <span data-copy="en"><strong>Off</strong> · Show one row per <code>&lt;trans-unit&gt;</code>.</span></li>
       </ul>
-      <p>예를 들어 번역 단위 하나에 세그먼트 경계가 세 개 지정돼 있으면 켰을 때는 3행, 껐을 때는 1행으로 보입니다. 파일에 경계가 지정돼 있지 않으면 문장부호를 기준으로 자동 분리하지 않습니다.</p>
+      <p><span data-copy="ko">예를 들어 번역 단위 하나에 세그먼트 경계가 세 개 지정돼 있으면 켰을 때는 3행, 껐을 때는 1행으로 보입니다. 파일에 경계가 지정돼 있지 않으면 문장부호를 기준으로 자동 분리하지 않습니다.</span>
+          <span data-copy="en">For example, a unit with three segments appears as three rows with splitting on and one row with it off. If the file has no boundaries, the editor keeps the unit intact regardless of punctuation.</span></p>
       <h2>XLIFF 2.0, 2.1 및 2.2</h2>
-      <p>체크박스가 비활성화되고, 파일에 지정된 <code>&lt;segment&gt;</code>와 <code>&lt;ignorable&gt;</code>을 행으로 표시합니다.</p>
+      <p><span data-copy="ko">체크박스가 비활성화되고, 파일에 지정된 <code>&lt;segment&gt;</code>와 <code>&lt;ignorable&gt;</code>을 행으로 표시합니다.</span>
+          <span data-copy="en">The checkbox is disabled. Each <code>&lt;segment&gt;</code> and <code>&lt;ignorable&gt;</code> in the file appears on its own row.</span></p>
       <h2>편집 및 저장</h2>
-      <p>보기 전환은 파일의 세그먼트 경계를 바꾸지 않습니다. 옵션을 켠 상태에서 수정한 번역은 해당 <code>mid</code>에 반영되며, 인라인 태그와 함께 XLIFF 사본으로 다운로드할 수 있습니다.</p>
+      <p><span data-copy="ko">보기 전환은 파일의 세그먼트 경계를 바꾸지 않습니다. 옵션을 켠 상태에서 수정한 번역은 해당 <code>mid</code>에 반영되며, 인라인 태그와 함께 XLIFF 사본으로 다운로드할 수 있습니다.</span>
+          <span data-copy="en">Switching views leaves the file’s segment boundaries intact. With splitting on, edits go to the target with the matching <code>mid</code>. Download a copy to keep your edits and inline tags.</span></p>
     </main>
     <footer>
       <a href="https://github.com/soogwon/xliff-peek" target="_blank" rel="noopener">© 2026 XLIFF Peek</a>
     </footer>
+    <script src="./i18n.js"></script>
   </body>
 </html>
