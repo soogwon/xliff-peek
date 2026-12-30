@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:2.2"
+       version="2.2" srcLang="en" trgLang="de">
+  <file id="sample-22-core">
+    <unit id="files">
+      <notes>
+        <note id="shared">Text for the file dialog.</note>
+        <note id="open-note" ref="#open" appliesTo="target">Keep the formatted word.</note>
+      </notes>
+      <segment id="open" state="translated">
+        <source>Open the <pc id="file" type="fmt">file</pc>.</source>
+        <target>Öffnen Sie die <pc id="file" type="fmt">Datei</pc>.</target>
+      </segment>
+      <segment id="close" state="initial">
+        <source>Close the dialog.</source>
+        <target/>
+      </segment>
+    </unit>
+  </file>
+</xliff>
