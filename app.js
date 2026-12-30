@@ -15,6 +15,11 @@ const columnFilter = document.querySelector('#columnFilter');
 const searchButtons = [...document.querySelectorAll('.column-search')];
 const statusButtons = [...document.querySelectorAll('.status-filters button')];
 let statusFilter = 'all';
+const pageSizeInput = document.querySelector('#pageSize');
+const previousPage = document.querySelector('#previousPage');
+const nextPage = document.querySelector('#nextPage');
+const pageInfo = document.querySelector('#pageInfo');
+let pageIndex = 0;
 const tagView = document.querySelector('#tagView');
 const targetLanguageInput = document.querySelector('#targetLanguage');
 const targetEdits = new Map();
@@ -45,6 +50,7 @@ viewerSentenceView.addEventListener('change', () => {
   sentenceView.checked = viewerSentenceView.checked;
   if (!currentFile?.version.startsWith('1.')) return;
   segments = parseV12(currentFile.xml, sentenceView.checked).segments;
+  pageIndex = 0;
   renderSegments();
 });
 document.querySelector('#saveButton').addEventListener('click', downloadXliff);
@@ -89,10 +95,23 @@ function setAllTranslationStates(approve) {
   }
   renderSegments();
 }
-searchInput.addEventListener('input', () => renderSegments());
+function showPage(index) {
+  pageIndex = index;
+  renderSegments();
+  segmentList.closest('.table-shell').scrollIntoView({ block: 'start' });
+}
+
+pageSizeInput.addEventListener('change', () => showPage(0));
+previousPage.addEventListener('click', () => showPage(pageIndex - 1));
+nextPage.addEventListener('click', () => showPage(pageIndex + 1));
+searchInput.addEventListener('input', () => {
+  pageIndex = 0;
+  renderSegments();
+});
 for (const button of statusButtons) {
   button.addEventListener('click', () => {
     statusFilter = button.dataset.status;
+    pageIndex = 0;
     renderSegments();
   });
 }
@@ -157,6 +176,7 @@ async function loadFile(file) {
     updateFileMeta();
     setSearchButton(undefined);
     statusFilter = 'all';
+    pageIndex = 0;
     uploadView.classList.add('hidden');
     viewer.classList.remove('hidden');
     renderSegments();
@@ -418,9 +438,20 @@ function renderSegments(focusSegment, focusMode = 'actions') {
     nextSegment = segments.slice(segments.indexOf(focusSegment) + 1)
       .find((segment) => segment.sourceElement && visible.has(segment));
   }
+  const pageSize = Number(pageSizeInput.value);
+  const focused = nextSegment || focusSegment;
+  const focusIndex = focused ? filtered.findIndex(row => row.segment === focused) : -1;
+  if (focusIndex !== -1) pageIndex = Math.floor(focusIndex / pageSize);
+  const pageCount = Math.ceil(filtered.length / pageSize);
+  pageIndex = Math.min(Math.max(pageIndex, 0), Math.max(pageCount - 1, 0));
+  const start = pageIndex * pageSize;
+  const end = Math.min(start + pageSize, filtered.length);
+  pageInfo.textContent = pageCount ? `${pageIndex + 1} / ${pageCount} 페이지 · ${start + 1}–${end}` : '0 / 0 페이지';
+  previousPage.disabled = pageIndex === 0;
+  nextPage.disabled = pageIndex + 1 >= pageCount;
   let focusButton;
   let nextTarget;
-  segmentList.replaceChildren(...filtered.map(({ segment, missing, review, warnings, reviewByState, modified, variant }) => {
+  segmentList.replaceChildren(...filtered.slice(start, end).map(({ segment, missing, review, warnings, reviewByState, modified, variant }) => {
     const row = document.createElement('div');
     row.className = 'segment-row';
     row.classList.toggle('segment-row-missing', missing);
@@ -770,6 +801,7 @@ function setSearchButton(activeButton) {
 function cancelSearch() {
   const trigger = activeSearchButton;
   setSearchButton(undefined);
+  pageIndex = 0;
   renderSegments();
   trigger?.focus();
 }
@@ -907,13 +939,12 @@ function editTarget(segment, cell) {
   form.append(input);
   const tokenPattern = new RegExp(`(${prefix}(?:‹\\d+|\\d+›?)⟧)`, 'g');
   const splitText = () => input.value.split(tokenPattern);
-  const validate = () => {
+  const validate = (report = true) => {
     if (!tokens.size) return true;
     const message = validateTagOrder(splitText(), tokens);
     if (message) {
       input.setCustomValidity(message);
-      if (input.isConnected) input.reportValidity();
-      else window.alert(message);
+      if (report) input.reportValidity();
     }
     return !message;
   };
@@ -1007,9 +1038,22 @@ function rebuildTaggedText(doc, parts, tokens) {
 }
 
 function commitTargetEdits() {
-  const edits = [...targetEdits.values()];
-  if (!edits.every((edit) => edit.validate())) return false;
-  for (const edit of edits) edit.commit();
+  const invalid = [...targetEdits].find(([, edit]) => !edit.validate(false));
+  if (invalid) {
+    const [segment, edit] = invalid;
+    if (!edit.form.isConnected) {
+      renderSegments(segment, 'target');
+      if (!edit.form.isConnected) {
+        statusFilter = 'all';
+        setSearchButton(undefined);
+        renderSegments(segment, 'target');
+      }
+    }
+    edit.form.querySelector('textarea').focus();
+    edit.validate();
+    return false;
+  }
+  for (const edit of targetEdits.values()) edit.commit();
   return true;
 }
 

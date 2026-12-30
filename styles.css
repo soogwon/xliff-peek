@@ -103,6 +103,10 @@ h1 em { color: var(--accent); font-weight: 400; }
 .save-bar p { margin: 0; color: var(--muted); font-size: 13px; }
 .save-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .viewer-bottom-actions { position: sticky; bottom: 0; z-index: 3; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); background: var(--surface); }
+.viewer-pagination { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-right: auto; font-size: 13px; }
+.viewer-pagination select { padding: 7px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; }
+.viewer-pagination button { padding: 7px 10px; }
+.viewer-pagination button:disabled { opacity: .55; cursor: default; }
 
 .toolbar { justify-content: space-between; gap: 16px; margin-bottom: 14px; }
 .search-box { width: min(430px, 100%); height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 14px; border: 1px solid var(--line); background: var(--surface); }

@@ -130,7 +130,19 @@
           <div id="segmentList"></div>
           <div class="empty-state hidden" id="emptyState">검색 결과가 없습니다.</div>
         </div>
-        <div class="viewer-bottom-actions" role="group" aria-label="파일 일괄 작업">
+        <div class="viewer-bottom-actions" role="group" aria-label="페이지 이동 및 파일 일괄 작업">
+          <nav class="viewer-pagination" aria-label="세그먼트 페이지">
+            <label for="pageSize">페이지당</label>
+            <select id="pageSize">
+              <option value="10">10개</option>
+              <option value="25" selected>25개</option>
+              <option value="50">50개</option>
+              <option value="100">100개</option>
+            </select>
+            <button class="outline-button save-button" id="previousPage" type="button">이전</button>
+            <span id="pageInfo" aria-live="polite"></span>
+            <button class="outline-button save-button" id="nextPage" type="button">다음</button>
+          </nav>
           <button class="outline-button save-button" id="bottomCopyAllButton" type="button">전체 소스 복사하기</button>
           <button class="outline-button save-button" id="markAllTranslatedButton" type="button">모두 번역 완료로 바꾸기</button>
           <button class="outline-button save-button" id="approveAllButton" type="button">모두 승인으로 바꾸기</button>
