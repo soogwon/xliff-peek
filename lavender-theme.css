@@ -10,7 +10,7 @@
 }
 
 .brand-mark { display: block; flex: none; background: transparent; }
-.brand-copy { display: grid; gap: 2px; font-size: 16px; font-weight: 700; line-height: 1.25; }
+.brand-copy { display: flex; align-items: baseline; gap: 5px; white-space: nowrap; font-size: 16px; font-weight: 700; line-height: 1.25; }
 .brand-copy small { color: var(--muted); font-size: 11px; font-weight: 600; }
 .drop-zone, .compact-drop { border-color: #a497b5; }
 .drop-zone small { color: var(--muted); }
