@@ -1,5 +1,6 @@
 // Only UI strings belong here. File content is never translated.
 const englishUI = {
+  "XLIFF 번역 편집기": "XLIFF Editor",
   "XLIFF 1.2, 2.0, 2.1, 2.2 파일을 열어 원문과 번역문을 비교하고, 번역을 편집하며 태그와 플레이스홀더를 검사하세요. 파일은 브라우저 안에서만 처리됩니다.": "Compare and edit XLIFF 1.2, 2.0, 2.1 and 2.2 files and check tags and placeholders in your browser.",
   "XLIFF Peek — 브라우저에서 쓰는 XLIFF 번역 편집기": "XLIFF Peek — Browser-based XLIFF editor",
   "XLIFF Peek 홈": "XLIFF Peek home",
